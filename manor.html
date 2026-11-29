@@ -3,7 +3,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jacquard+24&family=Jersey+15&family=Spectral:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: the game is the page. One wide pixel-art gothic hall in a dark frame (HUD, scene, controls, legend); a compact quest board and a folded log sit under it.
+/* Layout: the game is the page. One wide pixel-art gothic hall in a dark frame (HUD, scene, controls, legend); the folded shift list and letter book sit under it.
    The manor is deliberately one dark look in both themes: every colour below is explicit. */
 :root {
   color-scheme: dark;
@@ -138,6 +138,38 @@ h1::first-letter { color: var(--g-gold); }
 .log b { font-weight: 600; }
 .log .to { color: var(--ink-soft); }
 
+/* the manor's extras: notice board, chest and trophy shelf open a small parchment */
+.hot.obj:hover { outline: 1px dashed var(--g-gold); }
+.parch { position: absolute; left: 6px; top: 6px; z-index: 6; width: min(250px, calc(100% - 12px)); max-height: calc(100% - 8px); overflow: auto; background: var(--card); color: var(--card-ink); border: 3px solid var(--card-edge); box-shadow: 0 0 0 1px var(--g-gold), 3px 3px 0 1px var(--g-frame); font-family: var(--f-body); font-size: 14px; line-height: 1.25; padding: 6px 9px 8px; }
+.parch[hidden] { display: none; }
+.game.narrow .parch { width: min(196px, calc(100% - 12px)); font-size: 12.5px; padding: 5px 7px 6px; }
+.parch-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 8px; margin-bottom: 5px; padding-right: 20px; }
+.parch h2 { font-family: var(--f-pixel); font-weight: 400; font-size: 20px; line-height: 1; letter-spacing: .03em; }
+.parch-key { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--card-soft); white-space: nowrap; }
+.parch-x { position: absolute; top: 1px; right: 2px; border: 0; background: none; color: var(--card-soft); font-family: var(--f-pixel); font-size: 19px; line-height: 1; cursor: pointer; padding: 1px 6px 3px; }
+.parch-x:hover { color: var(--card-ink); }
+.parch :focus-visible { outline-color: var(--card-focus); }
+.parch ul { display: flex; flex-direction: column; gap: 4px; }
+.parch li { display: flex; align-items: baseline; gap: 7px; }
+.parch li .ico { align-self: center; }
+.pin { flex: none; width: 8px; height: 8px; border-radius: 50%; align-self: center; box-shadow: inset -2px -2px 0 var(--seal-shade); }
+.pin.owner { background: #d99a1c; }
+.pin.manager { background: #3f7fd4; }
+.pq-b { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.pq-t { overflow-wrap: anywhere; font-weight: 600; }
+.pq-d { font-family: var(--f-mono); font-size: 11px; color: var(--card-soft); }
+.pq .pin { align-self: flex-start; margin-top: .35em; }
+.pq.gone .pq-t { color: var(--card-soft); font-weight: 400; text-decoration: line-through; }
+.pq.gone .pin { background: var(--card-line); box-shadow: none; }
+.parch h3 { font-family: var(--f-pixel); font-weight: 400; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--card-soft); margin: 7px 0 3px; padding: 5px 0 0; border-top: 1px solid var(--card-line); }
+.pdone li { color: var(--card-soft); font-size: .92em; }
+.loot .n { flex: none; min-width: 30px; text-align: right; font-family: var(--f-mono); font-weight: 500; font-size: 15px; }
+.loot .w { color: var(--card-soft); font-size: .93em; }
+.loot .zero { opacity: .5; }
+.loot .bad .n { color: #a01822; }
+.parch .none { color: var(--card-soft); font-style: italic; }
+.mood { font-weight: 400; color: var(--card-soft); }
+
 @media (prefers-reduced-motion: no-preference) {
   .toast { animation: pop .25s steps(3); }
   @keyframes pop { from { transform: translateY(6px); } }
@@ -159,9 +191,10 @@ h1::first-letter { color: var(--g-gold); }
       </div>
       <div class="scene-wrap">
         <div class="scene" id="scene">
-          <canvas id="floor" width="576" height="408" role="img" aria-label="Pixel art gothic manor at the edge of a graveyard. Downstairs the great hall: a fireplace with a kettle, a pipe organ, a great moon window, a round table with a crystal ball, a tea table for the guests, stairs. Upstairs a gallery with a bed for each worker, one of them a coffin. The stations are the buttons listed next."></canvas>
+          <canvas id="floor" width="576" height="408" role="img" aria-label="Pixel art gothic manor at the edge of a graveyard. Downstairs the great hall: a fireplace with a kettle, a pipe organ, a great moon window, a round table with a crystal ball, a tea table for the guests, stairs. Upstairs a gallery with a bed for each worker, one of them a coffin. In the hall also a quest board on posts, a loot chest and a trophy shelf. The stations and these three are the buttons listed next."></canvas>
           <div class="overlay" id="overlay"></div>
           <div class="toasts" id="toasts" aria-live="polite"></div>
+          <aside class="parch" id="parch" hidden></aside>
         </div>
         <aside class="detail" id="detail" aria-label="Desk details" hidden>
           <div class="detail-head"><h2 id="pd-name" tabindex="-1"></h2><button type="button" class="btn" id="panel-close">Close</button></div>
@@ -181,11 +214,10 @@ h1::first-letter { color: var(--g-gold); }
       <ul class="legend" id="legend" aria-label="Signs"></ul>
     </div>
 
-    <section class="board" aria-labelledby="board-title">
-      <div class="board-head"><h2 id="board-title">Today</h2><span class="num" id="board-score"></span></div>
+    <details class="logbox" id="shift-box">
+      <summary id="board-title">Shifts</summary>
       <ul class="quests" id="quest-list"></ul>
-      <ul class="wins" id="win-list" aria-label="Achievements"></ul>
-    </section>
+    </details>
 
     <details class="logbox" id="log-box">
       <summary id="log-title">Letter book</summary>
@@ -195,7 +227,7 @@ h1::first-letter { color: var(--g-gold); }
 </div>
 
 <script type="application/json" id="office-fallback">
-{"generated_at_utc":"2026-11-29T09:26:48Z","day_local":"2026-11-29","title":"Prop Milkers Manor","plan":{"width":576,"height":324},"ring":[196,168,388,262],"signs":[],"decor":[{"item":"roundrug","x":292,"y":222,"rx":66,"ry":34},{"item":"rug","x":60,"y":94,"w":66,"h":26,"tone":"blood"},{"item":"rug","x":36,"y":180,"w":64,"h":62,"tone":"plum"},{"item":"rug","x":468,"y":126,"w":98,"h":116,"tone":"plum"},{"item":"bigwindow","x":236},{"item":"fireplace","x":58},{"item":"portrait","x":78,"y":8},{"item":"organ","x":136},{"item":"gclock","x":434},{"item":"bellboard","x":456,"y":12},{"item":"sconce","x":464,"y":58},{"item":"bookcase","x":484},{"item":"stairs","x":520},{"item":"sconce","x":561,"y":52},{"item":"bats","xs":[50,240,362,424,500]},{"item":"cobweb","x":2,"y":7},{"item":"cobweb","x":573,"y":7,"flip":true},{"item":"telescope","x":225,"y":95},{"item":"candelabra","x":558,"y":94},{"item":"settee","x":44,"y":186},{"item":"teatable","x":53,"y":224},{"item":"candelabra","x":22,"y":176},{"item":"cat","x":70,"y":104},{"item":"armour","x":170,"y":224},{"item":"seance","x":292,"y":214},{"item":"cabinet","x":450,"y":170},{"item":"plant","x":402,"y":236},{"item":"coil","x":424,"y":262},{"item":"flytrap","x":90,"y":298},{"item":"hatch","x":541,"y":266},{"item":"bigfern","x":5,"y":128},{"item":"coffin","x":258,"y":290},{"item":"perch","x":340,"y":272},{"item":"candelabra","x":222,"y":282},{"item":"barrel","x":58,"y":276},{"item":"pumpkins","x":28,"y":298},{"item":"headstone","x":164,"y":290},{"item":"plant","x":14,"y":254}],"workers":[{"id":"owner","name":"Owner","kind":"owner","at":[26,84],"role":"The only one who buys. Reads the reports and decides.","shifts":[],"reports_to":[],"heartbeats":[],"last_run_utc":null,"status":null,"summary":""},{"id":"manager","name":"Manager","kind":"manager","at":[150,126],"prop":"mug","look":{"skin":"#c98d5e","hair":"#2a1a1e","eye":"#b3202a","shirt":"#2a2038","pants":"#1d1626","accent":"#b3202a","hairdo":"slick","fringe":"ssshhhhsss","extra":["tie","collar"]},"role":"Runs the office. Every worker reports here. Reports to the Owner.","shifts":[],"reports_to":["owner"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"chair"},{"id":"code-scout","name":"Code scout","number":"01","at":[269,206],"prop":"binoculars","look":{"skin":"#f1c9a5","hair":"#d9772e","eye":"#4f9a5c","shirt":"#3c5a4a","pants":"#3b2a2a","accent":"#587a5c","ribbon":"#f0b948","f":1,"hairdo":"twin","fringe":"hhshhhhshh","skirt":1,"skirt_col":"#4a3327","extra":["cape"]},"role":"Finds discount codes.","shifts":["07:00","23:00"],"reports_to":["ev-calc","manager"],"heartbeats":["code-scout"],"last_run_utc":"2026-11-29T07:26:03Z","status":"warn","summary":"6 findings: 6 accepted (5 new), 0 rejected, 3 good; registry not applied","short":"5 new codes","streak_days":0,"station":"seance"},{"id":"plan-scout","name":"Plan scout","number":"02","at":[315,206],"prop":"clipboard","look":{"skin":"#b97a4c","hair":"#3a2616","eye":"#6b4a2a","shirt":"#a06a2c","pants":"#33294a","hairdo":"messy","fringe":"hshhshhhsh","extra":["glasses"]},"role":"Finds new plans and rule changes.","shifts":["08:08"],"reports_to":["ev-calc","manager"],"heartbeats":["plan-scout"],"last_run_utc":"2026-11-29T07:24:16Z","status":"ok","summary":"1 files, 131 plans, 15 lineups (6 complete): 56 NEW_PRODUCT, 8 NEW_SIZE, 16 PRICE_CHANGE, 9 RULE_CHANGE, 156 NOT_ON_TABLE, 4 DISCONTINUED?, 4 DISCONTINUED …","short":"131 plans checked, 56 new","streak_days":2,"station":"seance"},{"id":"ev-calc","name":"EV calculator","number":"03","at":[438,146],"prop":"calculator","look":{"skin":"#f0e6e4","hair":"#a79fd6","eye":"#4aa39a","shirt":"#34304a","pants":"#221c30","accent":"#4aa39a","f":1,"hairdo":"long","skirt":2,"extra":["band"],"bed":"coffin"},"role":"Prices plans and rebuilds the value table.","shifts":["09:32"],"reports_to":["reporter","manager"],"heartbeats":["ev-calc","table"],"last_run_utc":"2026-11-29T08:52:45Z","status":"ok","summary":"145 ranked at 20 firms, 24 not used, watch 236 (188 priced), priced 9, reused 354, pending 0, unpriceable 2","short":"145 plans ranked","streak_days":4,"station":"ledger"},{"id":"rewards","name":"Rewards tracker","number":"05","at":[430,212],"prop":"gift","look":{"skin":"#8d5a3b","hair":"#3a1f38","eye":"#f0b948","shirt":"#8a4470","pants":"#33243f","accent":"#f0b948","ribbon":"#f0b948","f":1,"hairdo":"bob","fringe":"hhhhhhsshh","skirt":1,"skirt_col":"#5c2d50","extra":["pin","bow"]},"role":"Tracks firm rewards and their expiry dates.","shifts":["09:46"],"reports_to":["reporter","manager"],"heartbeats":["rewards"],"last_run_utc":"2026-11-29T08:53:27Z","status":"ok","summary":"28 firm entries: 3 new programme(s), 7 new / 0 changed / 0 removed reward(s), 0 rejected","short":"7 new rewards","streak_days":4,"station":"cabinet"},{"id":"lab-liaison","name":"Lab liaison","number":"06","at":[404,280],"prop":"flask","look":{"skin":"#f1c9a5","hair":"#c0492b","eye":"#4aa39a","shirt":"#4aa39a","pants":"#33294a","ribbon":"#4aa39a","f":1,"hairdo":"braid","fringe":"hhshhhhhhh","skirt":2,"extra":["coat","glasses"]},"role":"The research lab side. Brings news and strategy candidates over from the Strategy Lab.","shifts":["09:52"],"reports_to":["reporter","manager"],"heartbeats":["lab"],"last_run_utc":"2026-11-29T09:05:05Z","status":"ok","summary":"0 new, 0 updated, 0 unchanged, 0 rejected","short":"No new candidates","streak_days":4,"station":"bench"},{"id":"reporter","name":"Reporter","number":"04","at":[397,132],"prop":"megaphone","look":{"skin":"#e0ac7d","hair":"#e8c84a","eye":"#3f7fb4","shirt":"#9a1f2a","pants":"#221c30","accent":"#f0b948","ribbon":"#1d1626","hairdo":"queue","fringe":"hhhhsshhhh","extra":["tophat"]},"role":"Judges sale alerts and posts to Discord.","shifts":["10:04"],"reports_to":["discord","manager"],"heartbeats":["reporter"],"last_run_utc":"2026-11-29T09:09:09Z","status":"warn","summary":"sent 35 of 46 queued message(s), 11 left","short":"35 posts sent","streak_days":3,"station":"bell"},{"id":"discord","name":"Discord wall","kind":"board","at":[392,8],"role":"The shared screen. The Reporter pins the posts here.","channels":["#sales","#table-updates","#new-plans","#rewards","#run-log"],"flash_channels":["#flash-sales","#flash-table","#flash-plans","#flash-rewards"],"shifts":[],"reports_to":[],"heartbeats":[],"last_run_utc":null,"status":null,"summary":""},{"id":"office-keeper","name":"Office keeper","number":"07","at":[124,288],"prop":"toolbox","look":{"skin":"#e0ac7d","hair":"#8a8fa3","eye":"#3a3040","shirt":"#6a6048","pants":"#3b3528","accent":"#5a566e","blanket":"#7a5a3a","hairdo":"messy","fringe":"shhshhshhs","extra":["cap","stubble"]},"role":"Refreshes the office data and republishes this page. Design requests go through this desk.","shifts":["10:20"],"reports_to":["manager"],"heartbeats":["office-keeper"],"last_run_utc":"2026-11-29T09:26:48Z","status":"ok","summary":"office refreshed: 7 desks checked, 6 of 7 reports in","short":"Office refreshed, 7 desks","streak_days":2,"station":"ground"},{"id":"prompt-work","name":"Prompt work","kind":"annex","at":[466,294],"prop":"paper","look":{"skin":"#e0ac7d","hair":"#6a4ac0","eye":"#b999f7","shirt":"#5c4a8a","pants":"#221c30","ribbon":"#f0b948","f":1,"hairdo":"pony","fringe":"hhhhshhhhh","skirt":1,"extra":["coat"]},"role":"One of the two sessions that run the Strategy Lab. Sends candidates to the Lab liaison.","shifts":[],"reports_to":["lab-liaison"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"slab"},{"id":"lab-cycles","name":"Strategy Lab cycles","kind":"annex","at":[512,294],"prop":"flask","look":{"skin":"#8d5a3b","hair":"#30343f","eye":"#2a1c12","shirt":"#4aa39a","pants":"#221c30","accent":"#f0b948","hairdo":"curly","fringe":"hshhhhhhsh","extra":["coat","goggles"]},"role":"One of the two sessions that run the Strategy Lab. Sends candidates to the Lab liaison.","shifts":[],"reports_to":["lab-liaison"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"slab"},{"id":"live-stack","name":"Live Stack (V2)","kind":"neighbour","at":[494,150],"look":{"skin":"#f1c9a5","hair":"#30343f","eye":"#4f6672","shirt":"#4f6672","pants":"#221c30","accent":"#7b7791","hairdo":"short","fringe":"hhhhhhssss","extra":["tophat","tie"]},"role":"Next door. Exchanges messages with the Manager.","shifts":[],"reports_to":[],"exchanges_with":["manager"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"tea"},{"id":"abdo-stack","name":"Abdo Stack (G1)","kind":"neighbour","at":[538,150],"look":{"skin":"#b97a4c","hair":"#1e1410","eye":"#2a1c12","shirt":"#6a5a86","pants":"#221c30","accent":"#a0577c","hairdo":"short","fringe":"sshhhhhhhh","extra":["collar","beard"]},"role":"Next door. Exchanges messages with the Manager.","shifts":[],"reports_to":[],"exchanges_with":["manager"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"tea"},{"id":"roadmap-keeper","name":"Roadmap keeper","kind":"neighbour","at":[494,222],"look":{"skin":"#f6d7b8","hair":"#8a5a2b","eye":"#587a5c","shirt":"#7d7a4e","pants":"#221c30","ribbon":"#b3202a","f":1,"hairdo":"long","fringe":"hhhsshhhhh","skirt":2,"extra":["bow"]},"role":"Next door. Exchanges messages with the Manager.","shifts":[],"reports_to":[],"exchanges_with":["manager"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"map"},{"id":"dashboard-keeper","name":"Dashboard keeper","kind":"neighbour","at":[540,222],"look":{"skin":"#8d5a3b","hair":"#d0d0d8","eye":"#4aa39a","shirt":"#4f7a68","pants":"#221c30","f":1,"hairdo":"bob","skirt":1,"extra":["glasses"]},"role":"Next door. Exchanges messages with the Manager.","shifts":[],"reports_to":[],"exchanges_with":["manager"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"dial"}],"messages":[{"ts_utc":"2026-11-29T06:14:46Z","from":"code-scout","to":"ev-calc","short":"3 new codes","text":"5 findings: 5 accepted (3 new), 0 rejected, 3 good; registry not applied"},{"ts_utc":"2026-11-29T06:14:46Z","from":"code-scout","to":"manager","short":"3 new codes","text":"5 findings: 5 accepted (3 new), 0 rejected, 3 good; registry not applied"},{"ts_utc":"2026-11-29T07:24:16Z","from":"plan-scout","to":"ev-calc","short":"131 plans checked, 56 new","text":"1 files, 131 plans, 15 lineups (6 complete): 56 NEW_PRODUCT, 8 NEW_SIZE, 16 PRICE_CHANGE, 9 RULE_CHANGE, 156 NOT_ON_TABLE, 4 DISCONTINUED?, 4 DISCONTINUED …"},{"ts_utc":"2026-11-29T07:24:16Z","from":"plan-scout","to":"manager","short":"131 plans checked, 56 new","text":"1 files, 131 plans, 15 lineups (6 complete): 56 NEW_PRODUCT, 8 NEW_SIZE, 16 PRICE_CHANGE, 9 RULE_CHANGE, 156 NOT_ON_TABLE, 4 DISCONTINUED?, 4 DISCONTINUED …"},{"ts_utc":"2026-11-29T07:26:03Z","from":"code-scout","to":"ev-calc","short":"5 new codes","text":"6 findings: 6 accepted (5 new), 0 rejected, 3 good; registry not applied"},{"ts_utc":"2026-11-29T07:26:03Z","from":"code-scout","to":"manager","short":"5 new codes","text":"6 findings: 6 accepted (5 new), 0 rejected, 3 good; registry not applied"},{"ts_utc":"2026-11-29T08:48:31Z","from":"ev-calc","to":"reporter","short":"168 plans priced","text":"priced 168, 12 still pending (loop budget 900 s used; run ev run --pending again), skipped 175, unchanged 0, errors 0 (n_sims 3000)"},{"ts_utc":"2026-11-29T08:48:31Z","from":"ev-calc","to":"manager","short":"168 plans priced","text":"priced 168, 12 still pending (loop budget 900 s used; run ev run --pending again), skipped 175, unchanged 0, errors 0 (n_sims 3000)"},{"ts_utc":"2026-11-29T08:50:22Z","from":"ev-calc","to":"reporter","short":"12 plans priced","text":"priced 12, skipped 175, unchanged 168, errors 0 (n_sims 3000)"},{"ts_utc":"2026-11-29T08:50:22Z","from":"ev-calc","to":"manager","short":"12 plans priced","text":"priced 12, skipped 175, unchanged 168, errors 0 (n_sims 3000)"},{"ts_utc":"2026-11-29T08:52:04Z","from":"ev-calc","to":"reporter","short":"5 plans priced","text":"priced 1, skipped 0, unchanged 0, errors 0 (n_sims 12000) (5 runs)"},{"ts_utc":"2026-11-29T08:52:04Z","from":"ev-calc","to":"manager","short":"5 plans priced","text":"priced 1, skipped 0, unchanged 0, errors 0 (n_sims 12000) (5 runs)"},{"ts_utc":"2026-11-29T08:52:36Z","from":"lab-liaison","to":"reporter","short":"21 new candidates","text":"21 new, 0 updated, 0 unchanged, 0 rejected"},{"ts_utc":"2026-11-29T08:52:36Z","from":"lab-liaison","to":"manager","short":"21 new candidates","text":"21 new, 0 updated, 0 unchanged, 0 rejected"},{"ts_utc":"2026-11-29T08:52:45Z","from":"ev-calc","to":"reporter","short":"145 plans ranked","text":"145 ranked at 20 firms, 24 not used, watch 236 (188 priced), priced 9, reused 354, pending 0, unpriceable 2"},{"ts_utc":"2026-11-29T08:52:45Z","from":"ev-calc","to":"manager","short":"145 plans ranked","text":"145 ranked at 20 firms, 24 not used, watch 236 (188 priced), priced 9, reused 354, pending 0, unpriceable 2"},{"ts_utc":"2026-11-29T08:53:27Z","from":"rewards","to":"reporter","short":"7 new rewards","text":"28 firm entries: 3 new programme(s), 7 new / 0 changed / 0 removed reward(s), 0 rejected"},{"ts_utc":"2026-11-29T08:53:27Z","from":"rewards","to":"manager","short":"7 new rewards","text":"28 firm entries: 3 new programme(s), 7 new / 0 changed / 0 removed reward(s), 0 rejected"},{"ts_utc":"2026-11-29T09:05:05Z","from":"lab-liaison","to":"reporter","short":"No new candidates","text":"0 new, 0 updated, 0 unchanged, 0 rejected"},{"ts_utc":"2026-11-29T09:05:05Z","from":"lab-liaison","to":"manager","short":"No new candidates","text":"0 new, 0 updated, 0 unchanged, 0 rejected"},{"ts_utc":"2026-11-29T09:08:30Z","from":"reporter","to":"discord","short":"46 posts written","text":"composed 46 message(s): deals 2, changes 1, table-update 1, table 5, table-50k 3, rewards 1, plans 8, lab 21, lab-status 1, status 1, flash 1, run-log 1 …"},{"ts_utc":"2026-11-29T09:08:30Z","from":"reporter","to":"manager","short":"46 posts written","text":"composed 46 message(s): deals 2, changes 1, table-update 1, table 5, table-50k 3, rewards 1, plans 8, lab 21, lab-status 1, status 1, flash 1, run-log 1 …"},{"ts_utc":"2026-11-29T09:09:09Z","from":"reporter","to":"discord","short":"35 posts sent","text":"sent 35 of 46 queued message(s), 11 left"},{"ts_utc":"2026-11-29T09:09:09Z","from":"reporter","to":"manager","short":"35 posts sent","text":"sent 35 of 46 queued message(s), 11 left"},{"ts_utc":"2026-11-29T09:26:48Z","from":"office-keeper","to":"manager","short":"Office refreshed, 7 desks","text":"office refreshed: 7 desks checked, 6 of 7 reports in"}],"quests":[{"worker":"code-scout","shift":"07:00","due_utc":"2026-11-29T06:00:00Z","status":"done","done_at_utc":"2026-11-29T06:14:46Z"},{"worker":"plan-scout","shift":"08:08","due_utc":"2026-11-29T07:08:00Z","status":"done","done_at_utc":"2026-11-29T07:24:16Z"},{"worker":"ev-calc","shift":"09:32","due_utc":"2026-11-29T08:32:00Z","status":"done","done_at_utc":"2026-11-29T08:48:31Z"},{"worker":"rewards","shift":"09:46","due_utc":"2026-11-29T08:46:00Z","status":"done","done_at_utc":"2026-11-29T08:53:27Z"},{"worker":"lab-liaison","shift":"09:52","due_utc":"2026-11-29T08:52:00Z","status":"done","done_at_utc":"2026-11-29T08:52:36Z"},{"worker":"reporter","shift":"10:04","due_utc":"2026-11-29T09:04:00Z","status":"done","done_at_utc":"2026-11-29T09:08:30Z"},{"worker":"office-keeper","shift":"10:20","due_utc":"2026-11-29T09:20:00Z","status":"done","done_at_utc":"2026-11-29T09:26:48Z"},{"worker":"code-scout","shift":"23:00","due_utc":"2026-11-29T22:00:00Z","status":"waiting","done_at_utc":null}],"achievements":[{"worker":"plan-scout","ts_utc":"2026-11-29T07:24:16Z","text":"56 new products spotted"},{"worker":"code-scout","ts_utc":"2026-11-29T07:26:03Z","text":"5 new codes found"},{"worker":"ev-calc","ts_utc":"2026-11-29T08:52:04Z","text":"185 plans priced"},{"worker":"ev-calc","ts_utc":"2026-11-29T08:52:45Z","text":"145 plans ranked on the table"},{"worker":"rewards","ts_utc":"2026-11-29T08:53:27Z","text":"7 new rewards logged"},{"worker":"reporter","ts_utc":"2026-11-29T09:09:09Z","text":"35 posts sent"}]}
+{"generated_at_utc":"2026-11-29T10:34:24Z","day_local":"2026-11-29","title":"Prop Milkers Manor","plan":{"width":576,"height":324},"ring":[196,168,388,262],"signs":[],"decor":[{"item":"roundrug","x":292,"y":222,"rx":66,"ry":34},{"item":"rug","x":60,"y":94,"w":66,"h":26,"tone":"blood"},{"item":"rug","x":36,"y":180,"w":64,"h":62,"tone":"plum"},{"item":"rug","x":468,"y":126,"w":98,"h":116,"tone":"plum"},{"item":"bigwindow","x":236},{"item":"fireplace","x":58},{"item":"portrait","x":78,"y":8},{"item":"organ","x":136},{"item":"gclock","x":434},{"item":"bellboard","x":456,"y":12},{"item":"sconce","x":464,"y":58},{"item":"bookcase","x":484},{"item":"stairs","x":520},{"item":"sconce","x":561,"y":52},{"item":"bats","xs":[50,240,362,424,500]},{"item":"cobweb","x":2,"y":7},{"item":"cobweb","x":573,"y":7,"flip":true},{"item":"telescope","x":225,"y":95},{"item":"candelabra","x":558,"y":94},{"item":"settee","x":44,"y":186},{"item":"teatable","x":53,"y":224},{"item":"candelabra","x":22,"y":176},{"item":"cat","x":70,"y":104},{"item":"armour","x":170,"y":224},{"item":"seance","x":292,"y":214},{"item":"cabinet","x":450,"y":170},{"item":"plant","x":402,"y":236},{"item":"coil","x":424,"y":262},{"item":"flytrap","x":90,"y":298},{"item":"hatch","x":541,"y":266},{"item":"bigfern","x":5,"y":128},{"item":"coffin","x":258,"y":290},{"item":"perch","x":340,"y":272},{"item":"candelabra","x":222,"y":282},{"item":"barrel","x":58,"y":276},{"item":"pumpkins","x":28,"y":298},{"item":"headstone","x":164,"y":290},{"item":"plant","x":14,"y":254},{"item":"trophies","x":22,"y":162},{"item":"questboard","x":202,"y":153},{"item":"chest","x":146,"y":206}],"workers":[{"id":"owner","name":"Owner","kind":"owner","at":[26,84],"role":"The only one who buys. Reads the reports and decides.","shifts":[],"reports_to":[],"heartbeats":[],"last_run_utc":null,"status":null,"summary":""},{"id":"manager","name":"Manager","kind":"manager","at":[150,126],"prop":"mug","look":{"skin":"#c98d5e","hair":"#2a1a1e","eye":"#b3202a","shirt":"#2a2038","pants":"#1d1626","accent":"#b3202a","hairdo":"slick","fringe":"ssshhhhsss","extra":["tie","collar"]},"role":"Runs the office. Every worker reports here. Reports to the Owner.","shifts":[],"reports_to":["owner"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"chair"},{"id":"code-scout","name":"Code scout","number":"01","at":[269,206],"prop":"binoculars","look":{"skin":"#f1c9a5","hair":"#d9772e","eye":"#4f9a5c","shirt":"#3c5a4a","pants":"#3b2a2a","accent":"#587a5c","ribbon":"#f0b948","f":1,"hairdo":"twin","fringe":"hhshhhhshh","skirt":1,"skirt_col":"#4a3327","extra":["cape"]},"role":"Finds discount codes.","shifts":["07:00","23:00"],"reports_to":["ev-calc","manager"],"heartbeats":["code-scout"],"last_run_utc":"2026-11-29T07:26:03Z","status":"warn","summary":"6 findings: 6 accepted (5 new), 0 rejected, 3 good; registry not applied","short":"5 new codes","streak_days":0,"station":"seance"},{"id":"plan-scout","name":"Plan scout","number":"02","at":[315,206],"prop":"clipboard","look":{"skin":"#b97a4c","hair":"#3a2616","eye":"#6b4a2a","shirt":"#a06a2c","pants":"#33294a","hairdo":"messy","fringe":"hshhshhhsh","extra":["glasses"]},"role":"Finds new plans and rule changes.","shifts":["08:08"],"reports_to":["ev-calc","manager"],"heartbeats":["plan-scout"],"last_run_utc":"2026-11-29T07:24:16Z","status":"ok","summary":"1 files, 131 plans, 15 lineups (6 complete): 56 NEW_PRODUCT, 8 NEW_SIZE, 16 PRICE_CHANGE, 9 RULE_CHANGE, 156 NOT_ON_TABLE, 4 DISCONTINUED?, 4 DISCONTINUED …","short":"131 plans checked, 56 new","streak_days":2,"station":"seance","mood":"fresh"},{"id":"ev-calc","name":"EV calculator","number":"03","at":[438,146],"prop":"calculator","look":{"skin":"#f0e6e4","hair":"#a79fd6","eye":"#4aa39a","shirt":"#34304a","pants":"#221c30","accent":"#4aa39a","f":1,"hairdo":"long","skirt":2,"extra":["band"],"bed":"coffin"},"role":"Prices plans and rebuilds the value table.","shifts":["09:32"],"reports_to":["reporter","manager"],"heartbeats":["ev-calc","table"],"last_run_utc":"2026-11-29T08:52:45Z","status":"ok","summary":"145 ranked at 20 firms, 24 not used, watch 236 (188 priced), priced 9, reused 354, pending 0, unpriceable 2","short":"145 plans ranked","streak_days":4,"station":"ledger","mood":"fresh"},{"id":"rewards","name":"Rewards tracker","number":"05","at":[430,212],"prop":"gift","look":{"skin":"#8d5a3b","hair":"#3a1f38","eye":"#f0b948","shirt":"#8a4470","pants":"#33243f","accent":"#f0b948","ribbon":"#f0b948","f":1,"hairdo":"bob","fringe":"hhhhhhsshh","skirt":1,"skirt_col":"#5c2d50","extra":["pin","bow"]},"role":"Tracks firm rewards and their expiry dates.","shifts":["09:46"],"reports_to":["reporter","manager"],"heartbeats":["rewards"],"last_run_utc":"2026-11-29T08:53:27Z","status":"ok","summary":"28 firm entries: 3 new programme(s), 7 new / 0 changed / 0 removed reward(s), 0 rejected","short":"7 new rewards","streak_days":4,"station":"cabinet","mood":"fresh"},{"id":"lab-liaison","name":"Lab liaison","number":"06","at":[404,280],"prop":"flask","look":{"skin":"#f1c9a5","hair":"#c0492b","eye":"#4aa39a","shirt":"#4aa39a","pants":"#33294a","ribbon":"#4aa39a","f":1,"hairdo":"braid","fringe":"hhshhhhhhh","skirt":2,"extra":["coat","glasses"]},"role":"The research lab side. Brings news and strategy candidates over from the Strategy Lab.","shifts":["09:52"],"reports_to":["reporter","manager"],"heartbeats":["lab"],"last_run_utc":"2026-11-29T09:05:05Z","status":"ok","summary":"0 new, 0 updated, 0 unchanged, 0 rejected","short":"No new candidates","streak_days":4,"station":"bench","mood":"fresh"},{"id":"reporter","name":"Reporter","number":"04","at":[397,132],"prop":"megaphone","look":{"skin":"#e0ac7d","hair":"#e8c84a","eye":"#3f7fb4","shirt":"#9a1f2a","pants":"#221c30","accent":"#f0b948","ribbon":"#1d1626","hairdo":"queue","fringe":"hhhhsshhhh","extra":["tophat"]},"role":"Judges sale alerts and posts to Discord.","shifts":["10:04"],"reports_to":["discord","manager"],"heartbeats":["reporter"],"last_run_utc":"2026-11-29T09:09:09Z","status":"warn","summary":"sent 35 of 46 queued message(s), 11 left","short":"35 posts sent","streak_days":3,"station":"bell"},{"id":"discord","name":"Discord wall","kind":"board","at":[392,8],"role":"The shared screen. The Reporter pins the posts here.","channels":["#sales","#table-updates","#new-plans","#rewards","#run-log"],"flash_channels":["#flash-sales","#flash-table","#flash-plans","#flash-rewards"],"shifts":[],"reports_to":[],"heartbeats":[],"last_run_utc":null,"status":null,"summary":""},{"id":"office-keeper","name":"Office keeper","number":"07","at":[124,288],"prop":"toolbox","look":{"skin":"#e0ac7d","hair":"#8a8fa3","eye":"#3a3040","shirt":"#6a6048","pants":"#3b3528","accent":"#5a566e","blanket":"#7a5a3a","hairdo":"messy","fringe":"shhshhshhs","extra":["cap","stubble"]},"role":"Refreshes the office data and republishes this page. Design requests go through this desk.","shifts":["10:20"],"reports_to":["manager"],"heartbeats":["office-keeper"],"last_run_utc":"2026-11-29T09:26:48Z","status":"ok","summary":"office refreshed: 7 desks checked, 6 of 7 reports in","short":"Office refreshed, 7 desks","streak_days":2,"station":"ground","mood":"fresh"},{"id":"prompt-work","name":"Prompt work","kind":"annex","at":[466,294],"prop":"paper","look":{"skin":"#e0ac7d","hair":"#6a4ac0","eye":"#b999f7","shirt":"#5c4a8a","pants":"#221c30","ribbon":"#f0b948","f":1,"hairdo":"pony","fringe":"hhhhshhhhh","skirt":1,"extra":["coat"]},"role":"One of the two sessions that run the Strategy Lab. Sends candidates to the Lab liaison.","shifts":[],"reports_to":["lab-liaison"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"slab"},{"id":"lab-cycles","name":"Strategy Lab cycles","kind":"annex","at":[512,294],"prop":"flask","look":{"skin":"#8d5a3b","hair":"#30343f","eye":"#2a1c12","shirt":"#4aa39a","pants":"#221c30","accent":"#f0b948","hairdo":"curly","fringe":"hshhhhhhsh","extra":["coat","goggles"]},"role":"One of the two sessions that run the Strategy Lab. Sends candidates to the Lab liaison.","shifts":[],"reports_to":["lab-liaison"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"slab"},{"id":"live-stack","name":"Live Stack (V2)","kind":"neighbour","at":[494,150],"look":{"skin":"#f1c9a5","hair":"#30343f","eye":"#4f6672","shirt":"#4f6672","pants":"#221c30","accent":"#7b7791","hairdo":"short","fringe":"hhhhhhssss","extra":["tophat","tie"]},"role":"Next door. Exchanges messages with the Manager.","shifts":[],"reports_to":[],"exchanges_with":["manager"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"tea"},{"id":"abdo-stack","name":"Abdo Stack (G1)","kind":"neighbour","at":[538,150],"look":{"skin":"#b97a4c","hair":"#1e1410","eye":"#2a1c12","shirt":"#6a5a86","pants":"#221c30","accent":"#a0577c","hairdo":"short","fringe":"sshhhhhhhh","extra":["collar","beard"]},"role":"Next door. Exchanges messages with the Manager.","shifts":[],"reports_to":[],"exchanges_with":["manager"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"tea"},{"id":"roadmap-keeper","name":"Roadmap keeper","kind":"neighbour","at":[494,222],"look":{"skin":"#f6d7b8","hair":"#8a5a2b","eye":"#587a5c","shirt":"#7d7a4e","pants":"#221c30","ribbon":"#b3202a","f":1,"hairdo":"long","fringe":"hhhsshhhhh","skirt":2,"extra":["bow"]},"role":"Next door. Exchanges messages with the Manager.","shifts":[],"reports_to":[],"exchanges_with":["manager"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"map"},{"id":"dashboard-keeper","name":"Dashboard keeper","kind":"neighbour","at":[540,222],"look":{"skin":"#8d5a3b","hair":"#d0d0d8","eye":"#4aa39a","shirt":"#4f7a68","pants":"#221c30","f":1,"hairdo":"bob","skirt":1,"extra":["glasses"]},"role":"Next door. Exchanges messages with the Manager.","shifts":[],"reports_to":[],"exchanges_with":["manager"],"heartbeats":[],"last_run_utc":null,"status":null,"summary":"","station":"dial"}],"messages":[{"ts_utc":"2026-11-29T06:14:46Z","from":"code-scout","to":"ev-calc","short":"3 new codes","text":"5 findings: 5 accepted (3 new), 0 rejected, 3 good; registry not applied"},{"ts_utc":"2026-11-29T06:14:46Z","from":"code-scout","to":"manager","short":"3 new codes","text":"5 findings: 5 accepted (3 new), 0 rejected, 3 good; registry not applied"},{"ts_utc":"2026-11-29T07:24:16Z","from":"plan-scout","to":"ev-calc","short":"131 plans checked, 56 new","text":"1 files, 131 plans, 15 lineups (6 complete): 56 NEW_PRODUCT, 8 NEW_SIZE, 16 PRICE_CHANGE, 9 RULE_CHANGE, 156 NOT_ON_TABLE, 4 DISCONTINUED?, 4 DISCONTINUED …"},{"ts_utc":"2026-11-29T07:24:16Z","from":"plan-scout","to":"manager","short":"131 plans checked, 56 new","text":"1 files, 131 plans, 15 lineups (6 complete): 56 NEW_PRODUCT, 8 NEW_SIZE, 16 PRICE_CHANGE, 9 RULE_CHANGE, 156 NOT_ON_TABLE, 4 DISCONTINUED?, 4 DISCONTINUED …"},{"ts_utc":"2026-11-29T07:26:03Z","from":"code-scout","to":"ev-calc","short":"5 new codes","text":"6 findings: 6 accepted (5 new), 0 rejected, 3 good; registry not applied"},{"ts_utc":"2026-11-29T07:26:03Z","from":"code-scout","to":"manager","short":"5 new codes","text":"6 findings: 6 accepted (5 new), 0 rejected, 3 good; registry not applied"},{"ts_utc":"2026-11-29T08:48:31Z","from":"ev-calc","to":"reporter","short":"168 plans priced","text":"priced 168, 12 still pending (loop budget 900 s used; run ev run --pending again), skipped 175, unchanged 0, errors 0 (n_sims 3000)"},{"ts_utc":"2026-11-29T08:48:31Z","from":"ev-calc","to":"manager","short":"168 plans priced","text":"priced 168, 12 still pending (loop budget 900 s used; run ev run --pending again), skipped 175, unchanged 0, errors 0 (n_sims 3000)"},{"ts_utc":"2026-11-29T08:50:22Z","from":"ev-calc","to":"reporter","short":"12 plans priced","text":"priced 12, skipped 175, unchanged 168, errors 0 (n_sims 3000)"},{"ts_utc":"2026-11-29T08:50:22Z","from":"ev-calc","to":"manager","short":"12 plans priced","text":"priced 12, skipped 175, unchanged 168, errors 0 (n_sims 3000)"},{"ts_utc":"2026-11-29T08:52:04Z","from":"ev-calc","to":"reporter","short":"5 plans priced","text":"priced 1, skipped 0, unchanged 0, errors 0 (n_sims 12000) (5 runs)"},{"ts_utc":"2026-11-29T08:52:04Z","from":"ev-calc","to":"manager","short":"5 plans priced","text":"priced 1, skipped 0, unchanged 0, errors 0 (n_sims 12000) (5 runs)"},{"ts_utc":"2026-11-29T08:52:36Z","from":"lab-liaison","to":"reporter","short":"21 new candidates","text":"21 new, 0 updated, 0 unchanged, 0 rejected"},{"ts_utc":"2026-11-29T08:52:36Z","from":"lab-liaison","to":"manager","short":"21 new candidates","text":"21 new, 0 updated, 0 unchanged, 0 rejected"},{"ts_utc":"2026-11-29T08:52:45Z","from":"ev-calc","to":"reporter","short":"145 plans ranked","text":"145 ranked at 20 firms, 24 not used, watch 236 (188 priced), priced 9, reused 354, pending 0, unpriceable 2"},{"ts_utc":"2026-11-29T08:52:45Z","from":"ev-calc","to":"manager","short":"145 plans ranked","text":"145 ranked at 20 firms, 24 not used, watch 236 (188 priced), priced 9, reused 354, pending 0, unpriceable 2"},{"ts_utc":"2026-11-29T08:53:27Z","from":"rewards","to":"reporter","short":"7 new rewards","text":"28 firm entries: 3 new programme(s), 7 new / 0 changed / 0 removed reward(s), 0 rejected"},{"ts_utc":"2026-11-29T08:53:27Z","from":"rewards","to":"manager","short":"7 new rewards","text":"28 firm entries: 3 new programme(s), 7 new / 0 changed / 0 removed reward(s), 0 rejected"},{"ts_utc":"2026-11-29T09:05:05Z","from":"lab-liaison","to":"reporter","short":"No new candidates","text":"0 new, 0 updated, 0 unchanged, 0 rejected"},{"ts_utc":"2026-11-29T09:05:05Z","from":"lab-liaison","to":"manager","short":"No new candidates","text":"0 new, 0 updated, 0 unchanged, 0 rejected"},{"ts_utc":"2026-11-29T09:08:30Z","from":"reporter","to":"discord","short":"46 posts written","text":"composed 46 message(s): deals 2, changes 1, table-update 1, table 5, table-50k 3, rewards 1, plans 8, lab 21, lab-status 1, status 1, flash 1, run-log 1 …"},{"ts_utc":"2026-11-29T09:08:30Z","from":"reporter","to":"manager","short":"46 posts written","text":"composed 46 message(s): deals 2, changes 1, table-update 1, table 5, table-50k 3, rewards 1, plans 8, lab 21, lab-status 1, status 1, flash 1, run-log 1 …"},{"ts_utc":"2026-11-29T09:09:09Z","from":"reporter","to":"discord","short":"35 posts sent","text":"sent 35 of 46 queued message(s), 11 left"},{"ts_utc":"2026-11-29T09:09:09Z","from":"reporter","to":"manager","short":"35 posts sent","text":"sent 35 of 46 queued message(s), 11 left"},{"ts_utc":"2026-11-29T09:26:48Z","from":"office-keeper","to":"manager","short":"Office refreshed, 7 desks","text":"office refreshed: 7 desks checked, 6 of 7 reports in"}],"quests":[{"worker":"code-scout","shift":"07:00","due_utc":"2026-11-29T06:00:00Z","status":"done","done_at_utc":"2026-11-29T06:14:46Z"},{"worker":"plan-scout","shift":"08:08","due_utc":"2026-11-29T07:08:00Z","status":"done","done_at_utc":"2026-11-29T07:24:16Z"},{"worker":"ev-calc","shift":"09:32","due_utc":"2026-11-29T08:32:00Z","status":"done","done_at_utc":"2026-11-29T08:48:31Z"},{"worker":"rewards","shift":"09:46","due_utc":"2026-11-29T08:46:00Z","status":"done","done_at_utc":"2026-11-29T08:53:27Z"},{"worker":"lab-liaison","shift":"09:52","due_utc":"2026-11-29T08:52:00Z","status":"done","done_at_utc":"2026-11-29T08:52:36Z"},{"worker":"reporter","shift":"10:04","due_utc":"2026-11-29T09:04:00Z","status":"done","done_at_utc":"2026-11-29T09:08:30Z"},{"worker":"office-keeper","shift":"10:20","due_utc":"2026-11-29T09:20:00Z","status":"done","done_at_utc":"2026-11-29T09:26:48Z"},{"worker":"code-scout","shift":"23:00","due_utc":"2026-11-29T22:00:00Z","status":"waiting","done_at_utc":null}],"achievements":[{"worker":"plan-scout","ts_utc":"2026-11-29T07:24:16Z","text":"56 new products spotted"},{"worker":"code-scout","ts_utc":"2026-11-29T07:26:03Z","text":"5 new codes found"},{"worker":"ev-calc","ts_utc":"2026-11-29T08:52:04Z","text":"185 plans priced"},{"worker":"ev-calc","ts_utc":"2026-11-29T08:52:45Z","text":"145 plans ranked on the table"},{"worker":"rewards","ts_utc":"2026-11-29T08:53:27Z","text":"7 new rewards logged"},{"worker":"reporter","ts_utc":"2026-11-29T09:09:09Z","text":"35 posts sent"}],"manor":{"board":{"open":[{"for":"owner","text":"Open NinjaTrader before 15:47 ET today","due":"29 Nov 15:47 ET","due_utc":"2026-11-29T20:47:00Z"}],"done":[]},"loot":[{"k":"sales","n":1},{"k":"codes","n":8},{"k":"plans","n":185},{"k":"lab","n":21},{"k":"rewards","n":0},{"k":"posts","n":35},{"k":"failed","n":8}],"couriers":[{"from":"code-scout","to":"ev-calc"},{"from":"plan-scout","to":"ev-calc"},{"from":"lab-liaison","to":"reporter"},{"from":"reporter","to":"discord"}],"trophies":{"payouts":39}}}
 </script>
 
 <script>
@@ -358,6 +390,25 @@ h1::first-letter { color: var(--g-gold); }
   }
   function lampIcon(st) { return iconCanvas(LAMPS[st] || LAMPS.idle, LAMP_PAL); }
   function icon(k) { return iconCanvas(ICONS[k][0], ICONS[k][1]); }
+  /* the manor's extras: what is in the chest, on the shelf and over a worker's head */
+  ICONS.sales = [['.yyy.', 'yy.yy', 'yyyyy', 'yyyyy', '.yyy.'], { y: '#f0b948' }];
+  ICONS.codes = [['tt..t', 'tt.t.', '..t..', '.t.tt', 't..tt'], { t: '#8fe3d0' }];
+  ICONS.plans = [['wwww.', 'wkkww', 'wwwww', 'wkkkw', 'wwwww'], { w: '#e9e2d0', k: '#7b7791' }];
+  ICONS.lab = [['.www.', '..w..', '..w..', '.ttt.', 'ttttt'], { w: '#e9e2d0', t: '#4aa39a' }];
+  ICONS.rewards = [['.r.r.', 'yyryy', 'rrrrr', 'yyryy', 'yyryy'], { y: '#f0b948', r: '#ff6b5e' }];
+  ICONS.posts = [['wwwww', 'kwwwk', 'wkwkw', 'wwkww', 'wwwww'], { w: '#e9e2d0', k: '#5c5064' }];
+  ICONS.failed = [['r...r', '.r.r.', '..r..', '.r.r.', 'r...r'], { r: '#ff6b5e' }];
+  ICONS.passed = [['yyyyy', 'yyyyy', '.yyy.', '..y..', '.yyy.'], { y: '#f0b948' }];
+  ICONS.payouts = [['.yyy.', 'yygyy', 'ygyyy', 'yyyyy', '.yyy.'], { y: '#f0b948', g: '#ffe08a' }];
+  var CLOCK7 = ['.kkkkk.', 'kwwrwwk', 'kwwrwwk', 'kwwrrrk', 'kwwwwwk', 'kwwwwwk', '.kkkkk.'], BLUE = '#6fa8ff';
+  var DIG = { 0: ['xxx', 'x.x', 'x.x', 'x.x', 'xxx'], 1: ['.x.', 'xx.', '.x.', '.x.', 'xxx'], 2: ['xxx', '..x', 'xxx', 'x..', 'xxx'], 3: ['xxx', '..x', 'xxx', '..x', 'xxx'],
+    4: ['x.x', 'x.x', 'xxx', '..x', '..x'], 5: ['xxx', 'x..', 'xxx', '..x', 'xxx'], 6: ['xxx', 'x..', 'xxx', 'x.x', 'xxx'], 7: ['xxx', '..x', '..x', '.x.', '.x.'],
+    8: ['xxx', 'x.x', 'xxx', 'x.x', 'xxx'], 9: ['xxx', 'x.x', 'xxx', '..x', 'xxx'], '+': ['...', '.x.', 'xxx', '.x.', '...'] };
+  function digits(c, str, x, y, col) { for (var i = 0; i < str.length; i++) if (DIG[str.charAt(i)]) pmap(c, DIG[str.charAt(i)], { x: col }, x + i * 4, y); }
+  function M() { return (D && D.manor) || {}; }
+  function expired(q) { return !!q.due_utc && new Date(q.due_utc).getTime() < Date.now(); }
+  function boardOpen() { var b = M().board; return (b && Array.isArray(b.open)) ? b.open : []; }
+  function lootRows() { return Array.isArray(M().loot) ? M().loot : []; }
 
   /* ================= character sprites (original art, 20 x 24: big heads, big eyes, real hairdos) ================= */
   var SW = 20;
@@ -1038,6 +1089,59 @@ h1::first-letter { color: var(--g-gold); }
     }
   };
   var FLOORS = { rug: 2, roundrug: 2 };
+  /* the manor's extras as furniture: a standing notice board for quests, the day's loot chest, a dresser of trophies */
+  ITEMS.questboard = function (c, d) {
+    var x = d.x, y = d.y, cork = shade(K.g1, 0.56);
+    shadow(c, x - 16, y, 32);
+    [x - 13, x + 10].forEach(function (lx) { px(c, K.w1, lx, y - 27, 3, 27); px(c, K.w3, lx, y - 27, 1, 27); px(c, K.w1, lx - 2, y - 1, 7, 2); });
+    px(c, K.out, x - 17, y - 36, 34, 25); px(c, K.w2, x - 16, y - 35, 32, 23); px(c, K.w4, x - 16, y - 35, 32, 1); px(c, K.w1, x - 16, y - 13, 32, 1);
+    px(c, cork, x - 14, y - 33, 28, 19); dith(c, shade(K.g1, 0.44), x - 14, y - 33, 28, 19, 1);
+    px(c, K.w1, x - 19, y - 39, 38, 3); px(c, K.w4, x - 19, y - 39, 38, 1); px(c, K.g1, x - 1, y - 41, 3, 2); px(c, K.g2, x - 1, y - 41, 1, 1);
+    fx.qb = { x: x, y: y };
+  };
+  function chestBody(c, x, y) {
+    px(c, K.out, x - 10, y - 9, 20, 9); px(c, K.w3, x - 9, y - 8, 18, 7); px(c, K.w2, x - 9, y - 3, 18, 2);
+    px(c, K.g1, x - 7, y - 8, 2, 7); px(c, K.g1, x + 5, y - 8, 2, 7);
+  }
+  ITEMS.chest = function (c, d) {
+    var x = d.x, y = d.y;
+    shadow(c, x - 10, y, 20);
+    chestBody(c, x, y);
+    px(c, K.out, x - 10, y - 14, 20, 6); px(c, K.out, x - 9, y - 15, 18, 1); px(c, K.w4, x - 9, y - 14, 18, 5); px(c, K.w3, x - 9, y - 10, 18, 1);
+    px(c, 'rgba(255,255,255,0.10)', x - 8, y - 14, 16, 1);
+    px(c, K.g1, x - 7, y - 14, 2, 5); px(c, K.g1, x + 5, y - 14, 2, 5); px(c, K.g2, x - 7, y - 14, 1, 2); px(c, K.g2, x + 5, y - 14, 1, 2);
+    px(c, K.g2, x - 1, y - 10, 3, 4); px(c, K.g3, x - 1, y - 10, 1, 1); px(c, K.pit, x, y - 8, 1, 1);
+    fx.chest = { x: x, y: y };
+  };
+  ITEMS.trophies = function (c, d) {
+    var x = d.x, y = d.y, W = 72, T = M().trophies || {};
+    shadow(c, x, y, W);
+    px(c, K.w1, x, y - 30, W, 30); px(c, K.w3, x, y - 30, W, 2); px(c, K.w4, x, y - 30, W, 1); px(c, K.w1, x - 1, y - 31, W + 2, 1);
+    px(c, K.g1, x + W / 2 - 3, y - 33, 6, 2); px(c, K.g2, x + W / 2 - 2, y - 34, 4, 1);
+    px(c, K.p1, x + 2, y - 27, W - 4, 22); dith(c, K.pit, x + 2, y - 27, W - 4, 22, 0); px(c, 'rgba(255,255,255,0.07)', x + 3, y - 27, 2, 22);
+    px(c, K.w2, x + 1, y - 4, W - 2, 3); px(c, K.g1, x + 20, y - 3, 2, 1); px(c, K.g1, x + W - 22, y - 3, 2, 1);
+    px(c, K.w1, x + 1, y - 1, 3, 2); px(c, K.w1, x + W - 4, y - 1, 3, 2);
+    var shelves = [y - 16, y - 5], kinds = ['passed', 'payouts'].filter(function (k) { return typeof T[k] === 'number' && T[k] >= 0; });
+    shelves.forEach(function (by) { px(c, K.w4, x + 2, by, W - 4, 1); px(c, K.w2, x + 2, by + 1, W - 4, 1); });
+    /* one trophy for each, as far as the shelf goes; with a single count it takes both shelves. The plaque carries the full number */
+    kinds.forEach(function (k, ki) {
+      var n = T[k], s = String(n), rows = kinds.length === 1 ? shelves : [shelves[ki]], total = 0, drawn = 0, lx = 0, lby = rows[0];
+      var segs = rows.map(function (by, ri) { var x0 = ri ? x + 4 : x + 6 + s.length * 4 + 2, g = { by: by, x0: x0, room: Math.floor((x + W - 3 - x0) / 4) }; total += g.room; return g; });
+      var cap = n > total ? total - 1 : n;
+      px(c, K.pit, x + 3, rows[0] - 8, s.length * 4 + 3, 7); px(c, K.g1, x + 3, rows[0] - 1, s.length * 4 + 3, 1); digits(c, s, x + 5, rows[0] - 7, K.g3);
+      lx = segs[0].x0;
+      segs.forEach(function (g) {
+        for (var i = 0; i < g.room && drawn < cap; i++, drawn++) {
+          var ix = g.x0 + i * 4, by = g.by;
+          if (k === 'passed') { px(c, K.g2, ix, by - 7, 3, 3); px(c, K.g3, ix, by - 7, 1, 2); px(c, K.g1, ix + 1, by - 4, 1, 2); px(c, K.g1, ix, by - 2, 3, 2); px(c, K.g2, ix, by - 2, 3, 1); }
+          else { px(c, K.g1, ix, by - 3, 3, 3); px(c, K.g2, ix, by - 5, 3, 3); px(c, K.g3, ix, by - 5, 2, 1); px(c, K.g1, ix, by - 3, 3, 1); }
+          lx = ix + 4; lby = by;
+        }
+      });
+      if (n > cap) digits(c, '+', lx, lby - 6, K.b1);
+    });
+    fx.troph = { x: x, y: y, w: W };
+  };
 
   /* ================= layout and walking ================= */
   function layout() {
@@ -1507,8 +1611,10 @@ h1::first-letter { color: var(--g-gold); }
   var SIT = 3;
   function drawSeated(w, p, t, tick, now) {
     var sp = sprites[w.id], k = (tick + p.x) % 2, lift = hop[w.id] && hop[w.id] > now ? 2 : 0;
-    var img = !beds[w.id] && !awake(w, t) ? sp.sleep : lift ? sp.happy : ((tick + p.x * 3) % 19 === 0 ? sp.blink : sp.idle[k]);
-    ctx.drawImage(img, p.x - SW / 2, p.y - 18 - SIT - lift);
+    /* a worker whose last run failed sits slumped: head down, sunk behind the station */
+    var slump = w.mood === 'failed' && !lift;
+    var img = slump || (!beds[w.id] && !awake(w, t)) ? sp.sleep : lift ? sp.happy : ((tick + p.x * 3) % 19 === 0 ? sp.blink : sp.idle[k]);
+    ctx.drawImage(img, p.x - SW / 2, p.y - 18 - SIT - lift + (slump ? 4 : 0));
   }
   /* a bed in the gallery: a half-tester with heavy curtains, or, for one of them, a coffin. The night table carries the owner's own thing and a candle */
   function drawBed(b, w, tick, now, tm, fk, nl) {
@@ -1637,6 +1743,7 @@ h1::first-letter { color: var(--g-gold); }
       if (dr && dr.until > now) bubble(b.x + 3, -77, dr.k);
       else { pmap(ctx, ICONS.zzz[0], { z: OUT }, b.x + 6, -66 - ph); pmap(ctx, ICONS.zzz[0], ICONS.zzz[1], b.x + 5, -67 - ph); }
       if (selected === w.id) arrow(b.x - 7, -63 - bob);
+      if (w.mood !== 'fresh') moodMark(w, b.x - 13, -72, tick);
     }
     if (away[w.id]) return;
     var lit2 = glow[w.id] && glow[w.id] > now;
@@ -1664,6 +1771,7 @@ h1::first-letter { color: var(--g-gold); }
       pmap(ctx, ICONS.zzz[0], { z: OUT }, p.x - 12, p.y - 24 - ph2);
       pmap(ctx, ICONS.zzz[0], ICONS.zzz[1], p.x - 13, p.y - 25 - ph2);
     }
+    if (!inBed) moodMark(w, p.x - 3, p.y - 37 - (selected === w.id ? 7 : 0), tick);
     if (selected === w.id) arrow(p.x, p.y - 31 - bob);
   }
   /* everything in the hall that moves by itself: fog, fire, flames, pendulum, bells, cat, raven, bats, sparks */
@@ -1824,6 +1932,77 @@ h1::first-letter { color: var(--g-gold); }
       ctx.restore();
     });
   }
+  /* ================= the manor's extras, live: notes and the bouncing mark on the quest board, the chest, moods, the courier ================= */
+  function bang(cx, ty, col) {
+    px(ctx, OUT, cx - 2, ty - 1, 5, 11); px(ctx, col, cx - 1, ty, 3, 6); px(ctx, col, cx - 1, ty + 7, 3, 2); px(ctx, 'rgba(255,255,255,0.45)', cx - 1, ty, 1, 5);
+  }
+  function drawManor(now, tick, tm) {
+    var q = fx.qb, ch = fx.chest, still = reduced.matches;
+    if (q) {
+      var own = 0, mgr = 0;
+      boardOpen().forEach(function (it, i) {
+        var gone = expired(it);
+        if (!gone) { if (it['for'] === 'owner') own++; else mgr++; }
+        if (i > 5) return;
+        var nx = q.x - 13 + (i % 3) * 9, ny = q.y - 32 + Math.floor(i / 3) * 9;
+        px(ctx, 'rgba(8,5,16,0.45)', nx + 1, ny + 1, 7, 8); px(ctx, gone ? K.b3 : K.b1, nx, ny, 7, 8);
+        px(ctx, gone ? K.s2 : K.b3, nx + 1, ny + 3, 5, 1); px(ctx, gone ? K.s2 : K.b3, nx + 1, ny + 5, 4, 1);
+        px(ctx, gone ? K.s2 : it['for'] === 'owner' ? K.g2 : BLUE, nx + 3, ny, 2, 2);
+      });
+      var hopY = function (ph) { return still || panelKey === 'board' ? 0 : Math.round(Math.abs(Math.sin(tm * 3.6 + ph)) * 4); };
+      if (own && mgr) { bang(q.x - 5, q.y - 54 - hopY(0), K.g2); bang(q.x + 5, q.y - 54 - hopY(1.3), BLUE); }
+      else if (own || mgr) bang(q.x, q.y - 54 - hopY(0), own ? K.g2 : BLUE);
+    }
+    if (ch) {
+      var rich = lootRows().some(function (r) { return r.k !== 'failed' && r.n > 0; }), x = ch.x, y = ch.y;
+      if (panelKey === 'chest') {
+        /* thrown open: the lid stands up, the gold shows */
+        px(ctx, K.out, x - 10, y - 21, 20, 13); px(ctx, K.w2, x - 9, y - 20, 18, 9); px(ctx, K.w1, x - 7, y - 18, 14, 6); px(ctx, K.g1, x - 7, y - 20, 2, 9); px(ctx, K.g1, x + 5, y - 20, 2, 9);
+        chestBody(ctx, x, y);
+        px(ctx, K.pit, x - 9, y - 11, 18, 3);
+        if (rich) { px(ctx, K.g1, x - 8, y - 11, 16, 3); px(ctx, K.g2, x - 7, y - 12, 5, 3); px(ctx, K.g2, x, y - 12, 6, 2); px(ctx, K.g3, x - 6, y - 12, 2, 1); px(ctx, K.g3, x + 2, y - 12, 2, 1); px(ctx, K.t2, x - 1, y - 11, 1, 1); px(ctx, K.r2, x + 5, y - 10, 1, 1); }
+      }
+      if (rich) {
+        soft(ctx, x, y - 8, 20, 13, '255,214,130', (panelKey === 'chest' ? 0.3 : 0.2) + (still ? 0 : 0.08 * Math.sin(tm * 2.4)));
+        if (!still) [[-12, -17, 0], [11, -19, 2], [2, -23, 4]].forEach(function (s) {
+          if ((tick + s[2]) % 6 > 1) return;
+          px(ctx, K.g3, x + s[0], y + s[1] - 1, 1, 3); px(ctx, K.g3, x + s[0] - 1, y + s[1], 3, 1);
+        });
+      }
+    }
+  }
+  /* mood = health, shown without words: a red cross (the last run failed), a clock (late), a green glint (ran today, all well) */
+  function moodMark(w, x, y, tick) {
+    if (w.mood === 'failed') { px(ctx, OUT, x - 1, y - 1, 7, 7); pmap(ctx, ICONS.failed[0], ICONS.failed[1], x, y); }
+    else if (w.mood === 'late') pmap(ctx, CLOCK7, { k: OUT, w: K.b1, r: K.r2 }, x - 1, y - 1);
+    else if (w.mood === 'fresh' && !reduced.matches && (tick + Math.round(x)) % 9 < 2) { px(ctx, '#6fd69a', x + 12, y + 4, 1, 3); px(ctx, '#6fd69a', x + 11, y + 5, 3, 1); }
+  }
+  function dayWord(ts) {
+    var d = new Date(ts), n = new Date();
+    if (isNaN(d) || localDay(d) === localDay(n)) return '';
+    n.setDate(n.getDate() - 1);
+    return localDay(d) === localDay(n) ? 'yesterday ' : fmtDay(ts) + ' ';
+  }
+  function moodLine(w) {
+    var ts = w.mood_ts_utc;
+    if (w.mood === 'failed') return 'failed' + (ts ? ' at ' + dayWord(ts) + fmtTime(ts) : '');
+    if (w.mood === 'late') return 'late: ' + (ts ? 'last run ' + dayWord(ts) + fmtTime(ts) : 'no run yet');
+    return '';
+  }
+  /* the courier: for every hand-off that really happened today, now and then a parcel is carried from one station to the other */
+  var COURIER = { skin: '#e0ac7d', hair: '#3a2616', eye: '#2a1c12', shirt: '#2f4f7a', pants: '#1d1626', accent: '#f0b948', hairdo: 'short', fringe: 'hhhhhhhhhh', extra: ['cap'] };
+  function courier(n) {
+    var list = (Array.isArray(M().couriers) ? M().couriers : []).filter(function (c) { return pos[c.from] && pos[c.to] && c.from !== c.to; });
+    if (!list.length || !sprites._courier || walking('_courier')) return false;
+    var c = list[n % list.length], gate = { x: 200, y: LH + 20 }, hall = { x: 200, y: LH - 36 }, A = P(c.from), B = P(c.to);
+    launch({ id: '_courier', d: null, li: 0, at: 0, dist: 0, pause: 0, sym: null, sit: false, x: gate.x, y: gate.y, up: true, mail: 0, carry: 'parcel', parcel: false, speed: 0.8,
+      legs: [
+        { pts: [gate].concat(route(hall, A)), to: null, pause: 0.9, sym: 'dots', act: function (wk) { wk.parcel = true; } },
+        { pts: route(A, B), to: null, pause: 0.8, sym: 'tick', act: function (wk, now) { wk.parcel = false; hop[c.to] = now + 500; glow[c.to] = now + 1800; } },
+        { pts: route(B, hall).concat([gate]), to: null, pause: 0 }
+      ] });
+    return true;
+  }
   function drawCarry(wk, x, y, tick) {
     if (wk.carry === 'mail' && wk.mail > 0) {
       if (wk.up) { px(ctx, K.pit, x + 5, y - 12, 4, 5); px(ctx, K.b1, x + 6, y - 11, 2, 3); }
@@ -1836,6 +2015,9 @@ h1::first-letter { color: var(--g-gold); }
     } else if (wk.carry === 'tray' && !wk.up) {
       px(ctx, K.pit, x - 6, y - 9, 12, 2); px(ctx, K.s3, x - 5, y - 9, 10, 1); px(ctx, K.b1, x - 3, y - 12, 4, 3); px(ctx, K.b1, x + 1, y - 11, 1, 1); px(ctx, K.b1, x + 3, y - 11, 2, 2);
       px(ctx, 'rgba(233,226,208,0.5)', x - 2 + (tick % 2), y - 14 - (tick % 2), 1, 1);
+    } else if (wk.carry === 'parcel' && wk.parcel) {
+      if (wk.up) { px(ctx, K.pit, x + 4, y - 13, 6, 6); px(ctx, K.g1, x + 5, y - 12, 4, 4); px(ctx, K.b1, x + 6, y - 12, 1, 4); }
+      else { px(ctx, K.pit, x - 5, y - 12, 10, 8); px(ctx, K.g1, x - 4, y - 11, 8, 6); px(ctx, shade(K.g1, 0.7), x - 4, y - 6, 8, 1); px(ctx, K.b1, x - 1, y - 11, 2, 6); px(ctx, K.b1, x - 4, y - 9, 8, 1); px(ctx, K.r2, x - 1, y - 9, 2, 1); }
     } else if (wk.carry === 'duster') {
       px(ctx, K.w4, x + 6, y - 12, 1, 6); px(ctx, K.b2, x + 5, y - 16, 3, 4); px(ctx, K.b1, x + 5 + (tick % 2), y - 17, 2, 2);
     }
@@ -1892,6 +2074,7 @@ h1::first-letter { color: var(--g-gold); }
     });
     items.sort(function (a, b) { return a.y - b.y; });
     items.forEach(function (it) { it.f(); });
+    drawManor(now, tick, tm);
     drawGhost(t, tm);
     drawNotes(now);
     D.workers.forEach(function (w) { var p = pos[w.id]; if (p && sprites[w.id]) drawMarks(w, p, t, tick, now); });
@@ -1994,6 +2177,7 @@ h1::first-letter { color: var(--g-gold); }
       wk.x = q.x; wk.y = q.y; wk.up = q.up;
       if (wk.at < total) return true;
       if (leg.to && wk.d) { deliver(wk.d, leg.to, now); wk.mail--; }
+      if (leg.act) leg.act(wk, now);
       if (leg.pause) { wk.pause = leg.pause; wk.sym = leg.sym; wk.sit = leg.sit; wk.face = leg.face; wk.fxk = leg.fxk; wk.up = false; }
       wk.li++; wk.at = 0;
       if (wk.li < wk.legs.length) return true;
@@ -2054,6 +2238,7 @@ h1::first-letter { color: var(--g-gold); }
     var t = Date.now(), hr = hourOf(t), kind = slot % 4, x0 = RING[0], y0 = RING[1], x1 = RING[2], y1 = RING[3];
     var up = D.workers.filter(function (w) { return sprites[w.id] && atDesk(w.id) && lit(w, t); });
     housekeeper(slot, now, hr);
+    if (slot % 5 === 2) courier(Math.floor(slot / 5));
     if (kind === 1) {
       /* the manager walks a round past the desks, with a lantern after dark */
       var m = up.filter(function (w) { return w.kind === 'manager'; })[0];
@@ -2122,7 +2307,7 @@ h1::first-letter { color: var(--g-gold); }
     var bar = $('hud-bar'); clear(bar);
     var ql = $('quest-list'); clear(ql);
     qs.forEach(function (q) {
-      var st = questState(q, t), w = byId[q.worker] || {};
+      var st = questState(q, t);
       if (st === 'done') done++;
       bar.appendChild(h('i', st));
       var li = h('li'), b = h('button', 'qrow ' + st); b.type = 'button';
@@ -2130,15 +2315,11 @@ h1::first-letter { color: var(--g-gold); }
       b.appendChild(h('span', 'num', q.shift));
       b.appendChild(h('span', 'nm', name(q.worker)));
       b.appendChild(h('span', 'st', st === 'done' ? fmtTime(q.done_at_utc) : QTEXT[st]));
-      if (w.status && st === 'done') {
-        var sh = h('span', 'sh'); sh.appendChild(lampIcon(w.status)); sh.appendChild(document.createTextNode(w.short || SHORT[w.status]));
-        b.appendChild(sh);
-      }
       b.addEventListener('click', function () { select(q.worker, true); });
       li.appendChild(b); ql.appendChild(li);
     });
     $('hud-score').textContent = done + '/' + qs.length;
-    $('board-score').textContent = done + ' / ' + qs.length;
+    titled($('board-title'), 'Shifts', done + '/' + qs.length);
   }
   function syncControls() {
     var n = dispatches.length, inReplay = R.i >= 0;
@@ -2202,6 +2383,8 @@ h1::first-letter { color: var(--g-gold); }
       lbl.style.width = (Math.max(wd, k === 'neighbour' ? 42 : 64) / wd * 100) + '%';
       if (w.station === 'seance' || w.station === 'tea') b.classList.add('low');
       b.appendChild(lbl);
+      var ml = moodLine(w);
+      if (ml) b.title = ml;
       b.addEventListener('click', function () { select(w.id, false); });
       ov.appendChild(b); hots[w.id] = b;
       /* the bed opens the same card. The station button is the one in the tab order; it says where its worker is */
@@ -2211,10 +2394,12 @@ h1::first-letter { color: var(--g-gold); }
         e.style.left = pct(bd.x - 16, LW); e.style.top = pctY(-80); e.style.width = pct(44, LW); e.style.height = pct(61, FH);
         var l2 = h('span', 'lbl'); l2.appendChild(h('span', null, w.name)); l2.style.width = '145%';
         e.appendChild(l2);
+        if (ml) e.title = ml;
         e.addEventListener('click', function () { select(w.id, false); });
         ov.appendChild(e); bedHots[w.id] = e;
       }
     });
+    buildObjects(ov);
     syncWhere();
   }
   function syncWhere() {
@@ -2240,6 +2425,107 @@ h1::first-letter { color: var(--g-gold); }
     g.classList.toggle('tiny', scale < 1.3);
     g.classList.toggle('narrow', W < 700);
     g.style.setProperty('--fs', Math.max(8, Math.min(14, Math.round(scale * 5.4))) + 'px');
+  }
+
+  /* ================= the parchment: one small pop-up for the quest board, the chest and the trophy shelf ================= */
+  var objHots = {}, panelKey = null;
+  var LOOTW = { sales: 'sales', codes: 'codes', plans: 'plans priced', lab: 'lab finds', rewards: 'rewards claimed', posts: 'posts', failed: 'failed runs' };
+  function pin(who) { var s = h('span', 'pin ' + who); return s; }
+  function fillPanel(el, k) {
+    var head = h('div', 'parch-head'), ul = h('ul');
+    el.appendChild(head);
+    if (k === 'board') {
+      var b = M().board || {}, open = boardOpen(), done = Array.isArray(b.done) ? b.done : [];
+      head.appendChild(h('h2', null, 'Quests'));
+      ['owner', 'manager'].forEach(function (who) { var s = h('span', 'parch-key'); s.appendChild(pin(who)); s.appendChild(document.createTextNode(who === 'owner' ? 'Owner' : 'Manager')); head.appendChild(s); });
+      if (!open.length) el.appendChild(h('p', 'none', 'No open quests'));
+      open.forEach(function (q) {
+        var gone = expired(q), li = h('li', 'pq' + (gone ? ' gone' : ''));
+        li.appendChild(pin(q['for'] === 'owner' ? 'owner' : 'manager'));
+        var bx = h('span', 'pq-b'); bx.appendChild(h('span', 'pq-t', q.text));
+        if (gone || q.due) bx.appendChild(h('span', 'pq-d', gone ? 'expired' : 'by ' + q.due));
+        li.appendChild(bx);
+        ul.appendChild(li);
+      });
+      if (open.length) el.appendChild(ul);
+      if (done.length) {
+        el.appendChild(h('h3', null, 'Completed'));
+        var dl = h('ul', 'pdone');
+        done.slice(0, 5).forEach(function (q) { var li = h('li'); li.appendChild(icon(q.expired ? 'qlate' : 'done')); li.appendChild(h('span', null, q.text)); dl.appendChild(li); });
+        el.appendChild(dl);
+      }
+    } else if (k === 'chest') {
+      var rows = lootRows();
+      head.appendChild(h('h2', null, 'Loot'));
+      head.appendChild(h('span', 'parch-key', isToday() ? 'today' : fmtDay(D.day_local + 'T12:00:00')));
+      ul.className = 'loot';
+      rows.forEach(function (r) {
+        if (!ICONS[r.k] || typeof r.n !== 'number') return;
+        var li = h('li', r.n === 0 ? 'zero' : r.k === 'failed' ? 'bad' : '');
+        li.appendChild(icon(r.k)); li.appendChild(h('span', 'n', String(r.n))); li.appendChild(h('span', 'w', LOOTW[r.k] || r.k));
+        ul.appendChild(li);
+      });
+      if (ul.firstChild) el.appendChild(ul); else el.appendChild(h('p', 'none', 'Nothing yet'));
+    } else {
+      var T = M().trophies || {};
+      head.appendChild(h('h2', null, 'Trophies'));
+      ul.className = 'loot';
+      [['passed', 'accounts passed'], ['payouts', 'payouts']].forEach(function (r) {
+        if (typeof T[r[0]] !== 'number') return;
+        var li = h('li'); li.appendChild(icon(r[0])); li.appendChild(h('span', 'n', String(T[r[0]]))); li.appendChild(h('span', 'w', r[1])); ul.appendChild(li);
+      });
+      if (ul.firstChild) el.appendChild(ul); else el.appendChild(h('p', 'none', 'No counts yet'));
+    }
+    var x = h('button', 'parch-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
+    x.addEventListener('click', function () { closePanel(true); });
+    el.appendChild(x);
+  }
+  function placePanel() {
+    var el = $('parch'), o = objHots[panelKey];
+    if (!o || el.hidden) return;
+    var sc = $('scene'), W = sc.clientWidth, H = sc.clientHeight, r = o.rect, k = W / LW;
+    var ox = (r[0] + r[2] / 2) * k, top = (r[1] + TOP) * k, bot = (r[1] + r[3] + TOP) * k, pw = el.offsetWidth, ph = el.offsetHeight;
+    var left = Math.max(4, Math.min(W - pw - 4, ox - pw / 2)), y;
+    if (top - ph - 5 >= 4) y = top - ph - 5;
+    else if (bot + 5 + ph <= H - 4) y = bot + 5;
+    else {
+      /* no room above or below (a phone): beside the thing, so it stays in view */
+      var R = (r[0] + r[2]) * k + 5, L = r[0] * k - 5 - pw;
+      y = Math.max(4, Math.min(H - ph - 4, (top + bot) / 2 - ph / 2));
+      left = R + pw <= W - 4 ? R : L >= 4 ? L : left;
+    }
+    el.style.left = Math.round(left) + 'px'; el.style.top = Math.round(y) + 'px';
+  }
+  function openPanel(k) {
+    var el = $('parch');
+    panelKey = k && objHots[k] ? k : null;
+    clear(el); el.hidden = !panelKey;
+    Object.keys(objHots).forEach(function (n) { objHots[n].el.classList.toggle('sel', n === panelKey); objHots[n].el.setAttribute('aria-expanded', n === panelKey ? 'true' : 'false'); });
+    if (panelKey) {
+      if (selected) select(null, false);
+      el.setAttribute('aria-label', objHots[panelKey].label);
+      fillPanel(el, panelKey); placePanel();
+    }
+    paint();
+  }
+  function closePanel(refocus) {
+    var was = panelKey; openPanel(null);
+    if (refocus && was && objHots[was]) objHots[was].el.focus();
+  }
+  function buildObjects(ov) {
+    objHots = {};
+    [['questboard', 'board', 'Quest board', function (d) { return [d.x - 19, d.y - 56, 38, 58]; }],
+      ['chest', 'chest', 'Loot chest: what today brought in', function (d) { return [d.x - 13, d.y - 22, 26, 25]; }],
+      ['trophies', 'troph', 'Trophy shelf', function (d) { return [d.x - 2, d.y - 35, 76, 38]; }]].forEach(function (o) {
+      var d = (D.decor || []).filter(function (it) { return it && it.item === o[0]; })[0];
+      if (!d || !ITEMS[o[0]]) return;
+      var r = o[3](d), b = h('button', 'hot obj'); b.type = 'button';
+      b.style.left = pct(r[0], LW); b.style.top = pctY(r[1]); b.style.width = pct(r[2], LW); b.style.height = pct(r[3], FH);
+      b.setAttribute('aria-label', o[2]); b.setAttribute('aria-expanded', 'false'); b.title = o[2];
+      b.addEventListener('click', function () { openPanel(panelKey === o[1] ? null : o[1]); });
+      ov.appendChild(b); objHots[o[1]] = { el: b, rect: r, label: o[2] };
+    });
+    if (panelKey) openPanel(panelKey);
   }
 
   /* ================= desk detail ================= */
@@ -2269,6 +2555,7 @@ h1::first-letter { color: var(--g-gold); }
   }
   function select(id, moveFocus) {
     selected = id;
+    if (id != null && panelKey) openPanel(null);
     Object.keys(hots).forEach(function (k) { hots[k].classList.toggle('sel', k === id); });
     $('detail').hidden = id == null;
     paint();
@@ -2286,7 +2573,10 @@ h1::first-letter { color: var(--g-gold); }
     }
     var st = $('pd-status'); clear(st);
     st.hidden = !w.status;
-    if (w.status) { st.appendChild(lampIcon(w.status)); st.appendChild(document.createTextNode(STATUS[w.status])); }
+    if (w.status) {
+      st.appendChild(lampIcon(w.status)); st.appendChild(document.createTextNode(STATUS[w.status]));
+      if (moodLine(w)) st.appendChild(h('span', 'mood', '· ' + moodLine(w)));
+    }
     var dl = $('pd-facts'); clear(dl);
     fact(dl, 'Role', w.role || '');
     if (beds[id]) fact(dl, 'Now', WHERE[st8[id] || 'desk']).id = 'pd-where';
@@ -2318,10 +2608,6 @@ h1::first-letter { color: var(--g-gold); }
     leg(icon('zzz'), 'Asleep');
     leg(icon('bed'), 'Gone to bed');
 
-    var wl = $('win-list'); clear(wl);
-    (D.achievements || []).forEach(function (a) { var li = h('li'); li.appendChild(icon('star')); li.appendChild(document.createTextNode(a.text)); wl.appendChild(li); });
-    wl.hidden = !(D.achievements || []).length;
-
     var log = $('log-list'); clear(log);
     dispatches.forEach(function (d) {
       var li = h('li'), row = h('span');
@@ -2332,7 +2618,6 @@ h1::first-letter { color: var(--g-gold); }
       li.appendChild(row); log.appendChild(li);
     });
     titled($('log-title'), 'Letter book', (isToday() ? '' : fmtDay(D.day_local + 'T12:00:00') + ' · ') + dispatches.length);
-    titled($('board-title'), isToday() ? 'Today' : 'That day', isToday() ? '' : fmtDay(D.day_local + 'T12:00:00'));
   }
 
   /* ================= boot ================= */
@@ -2347,6 +2632,7 @@ h1::first-letter { color: var(--g-gold); }
     sprites = {};
     D.workers.forEach(function (w) { if (pos[w.id] && w.kind !== 'board' && w.kind !== 'owner') sprites[w.id] = makeSprites(w); });
     sprites._maid = makeSprites({ id: '_maid', look: MAID });
+    sprites._courier = makeSprites({ id: '_courier', look: COURIER });
     var m = {}; dispatches = [];
     D.messages.forEach(function (x) {
       if (!pos[x.from] || !pos[x.to] || !sprites[x.from]) return;
@@ -2379,8 +2665,11 @@ h1::first-letter { color: var(--g-gold); }
     var was = selected; select(null, false);
     if (was && hots[was]) hots[was].focus();
   });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && selected) $('panel-close').click(); });
-  window.addEventListener('resize', function () { if (D) { fit(); paint(); } });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if (panelKey) closePanel(true); else if (selected) $('panel-close').click();
+  });
+  window.addEventListener('resize', function () { if (D) { fit(); placePanel(); paint(); } });
   document.addEventListener('visibilitychange', function () { if (D && !document.hidden) paint(); });
   if (reduced.addEventListener) reduced.addEventListener('change', function () { if (D) paint(); });
   setInterval(function () { if (D && R.i < 0) { hud(); paint(); } }, 20000);
