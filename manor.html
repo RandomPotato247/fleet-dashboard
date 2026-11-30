@@ -51,8 +51,8 @@ canvas.px{image-rendering:pixelated;display:block}
 
 /* ---------- the estate ---------- */
 .stage{position:relative;z-index:0;margin:0 auto;flex:none;outline:2px solid #07050b;box-shadow:0 10px 40px rgba(0,0,0,.6)}
-.stage>#bg{position:absolute;left:0;top:0;transition:filter .3s;filter:saturate(.62) brightness(.8)}
-.stage>#life{position:absolute;left:0;top:0;z-index:3;pointer-events:none}
+.stage>#bg{position:absolute;left:0;top:0;transition:filter .3s;will-change:transform}
+.stage>#life{position:absolute;left:0;top:0;z-index:3;pointer-events:none;will-change:transform}
 .demo-band{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 10px;margin:0 0 6px;border-radius:6px;
   font:700 13px/1.2 Consolas,ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#f4dcff;
   background:repeating-linear-gradient(135deg,#5a2470 0 12px,#3d1850 12px 24px);border:2px solid #b06ad0}
@@ -60,30 +60,31 @@ body.demo .stage{outline:3px solid #b06ad0}
 
 /* THE one affordance on the map: a 1-px teal sprite outline that follows the art's own shape */
 .thing{position:absolute;display:block;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
-.thing .spr{position:absolute;pointer-events:none;
-  filter:drop-shadow(var(--o) 0 0 var(--ol)) drop-shadow(var(--no) 0 0 var(--ol)) drop-shadow(0 var(--o) 0 var(--ol)) drop-shadow(0 var(--no) 0 var(--ol))}
-.thing:hover .spr,.thing:focus-visible .spr{--ol:#8fe3d0;filter:drop-shadow(var(--o) 0 0 var(--ol)) drop-shadow(var(--no) 0 0 var(--ol)) drop-shadow(0 var(--o) 0 var(--ol)) drop-shadow(0 var(--no) 0 var(--ol)) drop-shadow(0 0 6px rgba(143,227,208,.7)) brightness(1.08)}
+/* the outline is part of the sprite's own pixels (drawn once); a CSS filter is added only while one thing is hovered */
+.thing .spr{position:absolute;pointer-events:none}
+.thing:hover .spr,.thing:focus-visible .spr{filter:drop-shadow(0 0 1px #8fe3d0) drop-shadow(0 0 6px rgba(143,227,208,.7)) brightness(1.08)}
 .thing:hover{animation:hop .45s ease-out}
 .thing:focus{outline:none}
 .thing:focus-visible{outline:2px dashed #fff;outline-offset:4px}
 @keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(calc(var(--o) * -2))}65%{transform:translateY(0)}100%{transform:translateY(0)}}
 .thing .mk,.thing .shd{position:absolute;pointer-events:none}
-.qb{min-width:20px;justify-content:center}
+.qb{min-width:20px;justify-content:center;will-change:transform}
 .thing .lbl{position:absolute;left:50%;top:calc(100% + 1px);transform:translateX(-50%);z-index:4;white-space:nowrap;pointer-events:none;
   font:12px/1.2 "Trebuchet MS","Segoe UI",sans-serif;color:#f1e8d6;background:rgba(10,7,16,.8);padding:1px 6px 2px;border-radius:4px}
 .thing:hover .lbl,.thing:focus-visible .lbl{color:#fff;box-shadow:0 0 0 1px rgba(143,227,208,.7)}
 .thing.cottage .lbl{top:calc(100% + 2px)}
 /* "what can I click?": every outline brightens and the scenery steps back, for three seconds */
-body.hint .thing .spr{--ol:#bdfff0;filter:drop-shadow(var(--o) 0 0 var(--ol)) drop-shadow(var(--no) 0 0 var(--ol)) drop-shadow(0 var(--o) 0 var(--ol)) drop-shadow(0 var(--no) 0 var(--ol)) drop-shadow(0 0 8px rgba(143,227,208,.9))}
-body.hint #bg{filter:brightness(.4) saturate(.4)}
+body.hint .thing .spr{filter:drop-shadow(0 0 1px #bdfff0) drop-shadow(0 0 8px rgba(143,227,208,.9)) brightness(1.1)}
+body.hint #bg{filter:brightness(.5) saturate(.65)}
 
 /* needs-you: one gold badge with a count, over the thing it belongs to */
 .qslot{position:absolute;z-index:5;transform:translate(-50%,-50%);display:flex;pointer-events:none}
 .qslot:empty{display:none}
 .qb{display:flex;align-items:center;gap:4px;padding:4px 7px;border-radius:9px;background:#2a1d0a;color:var(--gold-hi);
-  font:700 14px/1 Consolas,ui-monospace,monospace;box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(240,185,72,.6);animation:bob 1.3s ease-in-out infinite}
+  font:700 14px/1 Consolas,ui-monospace,monospace;box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(240,185,72,.6);animation:bob 1.3s steps(1,end) infinite}
 .qb canvas{display:block}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+/* a pixel hop (two positions), so the screen can sit still between hops */
+@keyframes bob{0%{transform:translateY(0)}50%{transform:translateY(-4px)}100%{transform:translateY(0)}}
 
 /* crisp text laid on things */
 .ov{position:absolute;display:flex;pointer-events:none;color:var(--ink);overflow:hidden}
@@ -245,7 +246,7 @@ details.more p{margin:6px 0 0;font-size:12px;color:#9a90a2;overflow-wrap:anywher
   <button type="button" class="hot" id="pclose" aria-label="Close">&times;</button>
   <div id="pbody"></div>
 </aside>
-<script type="application/json" id="office-data">{"generated_at_utc":"2026-11-30T11:53:45Z","day_local":"2026-11-30","workers":[{"id":"code-scout","name":"Code scout","number":"01","status":"warn","last_run_utc":"2026-11-30T06:17:08Z","short":"1 new code","summary":"2 findings: 2 accepted (1 new), 0 rejected, 1 good; registry not applied","streak_days":0,"shifts":["07:00","23:00"],"look":{"skin":"#f1c9a5","hair":"#d9772e","eye":"#4f9a5c","shirt":"#3c5a4a","pants":"#3b2a2a","accent":"#587a5c","ribbon":"#f0b948","f":1,"hairdo":"twin","fringe":"hhshhhhshh","skirt":1,"skirt_col":"#4a3327","extra":["cape"]}},{"id":"plan-scout","name":"Plan scout","number":"02","status":"ok","last_run_utc":"2026-11-30T08:40:32Z","short":"1 files","summary":"1 files, 4 plans, 0 lineups (0 complete): 4 PRICE_CHANGE; 0 unchanged, 0 incomplete, 0 unverified, 0 rejected, 0 repeat sightings; 4 to price, 98 awaiting rules","mood":"fresh","streak_days":3,"shifts":["08:08"],"look":{"skin":"#b97a4c","hair":"#3a2616","eye":"#6b4a2a","shirt":"#a06a2c","pants":"#33294a","hairdo":"messy","fringe":"hshhshhhsh","extra":["glasses"]}},{"id":"ev-calc","name":"EV calculator","number":"03","status":"ok","last_run_utc":"2026-11-30T08:41:29Z","short":"141 plans ranked","summary":"141 ranked at 20 firms, 24 not used, watch 240 (192 priced), priced 4, reused 359, pending 0, unpriceable 2","mood":"fresh","streak_days":5,"shifts":["09:32"],"look":{"skin":"#f0e6e4","hair":"#a79fd6","eye":"#4aa39a","shirt":"#34304a","pants":"#221c30","accent":"#4aa39a","f":1,"hairdo":"long","skirt":2,"extra":["band"],"bed":"coffin"}},{"id":"reporter","name":"Reporter","number":"04","status":"ok","last_run_utc":"2026-11-30T11:40:13Z","short":"9 posts sent","summary":"sent 9 of 9 queued message(s), 0 left; edits: 3 made","mood":"fresh","streak_days":5,"shifts":["10:04"],"look":{"skin":"#e0ac7d","hair":"#e8c84a","eye":"#3f7fb4","shirt":"#9a1f2a","pants":"#221c30","accent":"#f0b948","ribbon":"#1d1626","hairdo":"queue","fringe":"hhhhsshhhh","extra":["tophat"]}},{"id":"rewards","name":"Rewards tracker","number":"05","status":"ok","last_run_utc":"2026-11-30T08:56:52Z","short":"No new rewards","summary":"7 firm entries: 0 new programme(s), 0 new / 1 changed / 0 removed reward(s), 0 rejected","mood":"fresh","streak_days":5,"shifts":["09:46"],"look":{"skin":"#8d5a3b","hair":"#3a1f38","eye":"#f0b948","shirt":"#8a4470","pants":"#33243f","accent":"#f0b948","ribbon":"#f0b948","f":1,"hairdo":"bob","fringe":"hhhhhhsshh","skirt":1,"skirt_col":"#5c2d50","extra":["pin","bow"]}},{"id":"lab-liaison","name":"Lab liaison","number":"06","status":"ok","last_run_utc":"2026-11-30T09:05:30Z","short":"No new candidates","summary":"0 new, 0 updated, 0 unchanged, 0 rejected","mood":"fresh","streak_days":5,"shifts":["09:52"],"look":{"skin":"#f1c9a5","hair":"#c0492b","eye":"#4aa39a","shirt":"#4aa39a","pants":"#33294a","ribbon":"#4aa39a","f":1,"hairdo":"braid","fringe":"hhshhhhhhh","skirt":2,"extra":["coat","glasses"]}},{"id":"office-keeper","name":"Office keeper","number":"07","status":"ok","last_run_utc":"2026-11-30T09:26:54Z","short":"Office refreshed, 8 desks","summary":"office refreshed: 8 desks checked, 5 of 7 reports in","mood":"fresh","streak_days":3,"shifts":["10:20"],"look":{"skin":"#e0ac7d","hair":"#8a8fa3","eye":"#3a3040","shirt":"#6a6048","pants":"#3b3528","accent":"#5a566e","blanket":"#7a5a3a","hairdo":"messy","fringe":"shhshhshhs","extra":["cap","stubble"]}},{"id":"eval-buyer","name":"Eval buyer","number":"08","status":"ok","last_run_utc":"2026-11-30T08:44:55Z","short":"final","summary":"final: Buy today: V2 6 Topstep; G1 4 Tradeify","mood":"fresh","streak_days":2,"look":{"skin":"#e0ac7d","hair":"#5a3a22","eye":"#3a2a1a","shirt":"#3f5a3a","pants":"#2a2230","accent":"#f0b948","hairdo":"short","fringe":"hhshhhhhsh","extra":["glasses","collar"]}},{"id":"roadmap-keeper","name":"Roadmap keeper","look":{"skin":"#f6d7b8","hair":"#8a5a2b","eye":"#587a5c","shirt":"#7d7a4e","pants":"#221c30","ribbon":"#b3202a","f":1,"hairdo":"long","fringe":"hhhsshhhhh","skirt":2,"extra":["bow"]}},{"id":"dashboard-keeper","name":"Dashboard keeper","look":{"skin":"#8d5a3b","hair":"#d0d0d8","eye":"#4aa39a","shirt":"#4f7a68","pants":"#221c30","f":1,"hairdo":"bob","skirt":1,"extra":["glasses"]},"last_run_utc":"2026-11-30T11:47:12Z","status":"ok","short":"dashboard checked, all right"},{"id":"manager","name":"Manager","kind":"manager","look":{"skin":"#c98d5e","hair":"#2a1a1e","eye":"#b3202a","shirt":"#2a2038","pants":"#1d1626","accent":"#b3202a","hairdo":"slick","fringe":"ssshhhhsss","extra":["tie","collar"]}},{"id":"live-stack","name":"Live Stack (V2)","kind":"neighbour","look":{"skin":"#f1c9a5","hair":"#30343f","eye":"#4f6672","shirt":"#4f6672","pants":"#221c30","accent":"#7b7791","hairdo":"short","fringe":"hhhhhhssss","extra":["tophat","tie"]}},{"id":"abdo-stack","name":"Abdo Stack (G1)","kind":"neighbour","look":{"skin":"#b97a4c","hair":"#1e1410","eye":"#2a1c12","shirt":"#6a5a86","pants":"#221c30","accent":"#a0577c","hairdo":"short","fringe":"sshhhhhhhh","extra":["collar","beard"]}},{"id":"owner","name":"Owner","kind":"owner"}],"quests":[{"worker":"code-scout","shift":"07:00","due_utc":"2026-11-30T06:00:00Z","status":"done","done_at_utc":"2026-11-30T06:17:08Z"},{"worker":"plan-scout","shift":"08:08","due_utc":"2026-11-30T07:08:00Z","status":"done","done_at_utc":"2026-11-30T07:22:24Z"},{"worker":"ev-calc","shift":"09:32","due_utc":"2026-11-30T08:32:00Z","status":"done","done_at_utc":"2026-11-30T08:35:42Z"},{"worker":"rewards","shift":"09:46","due_utc":"2026-11-30T08:46:00Z","status":"done","done_at_utc":"2026-11-30T08:56:52Z"},{"worker":"lab-liaison","shift":"09:52","due_utc":"2026-11-30T08:52:00Z","status":"done","done_at_utc":"2026-11-30T08:52:24Z"},{"worker":"reporter","shift":"10:04","due_utc":"2026-11-30T09:04:00Z","status":"done","done_at_utc":"2026-11-30T11:39:45Z"},{"worker":"office-keeper","shift":"10:20","due_utc":"2026-11-30T09:20:00Z","status":"done","done_at_utc":"2026-11-30T09:26:54Z"},{"worker":"code-scout","shift":"23:00","due_utc":"2026-11-30T22:00:00Z","status":"waiting","done_at_utc":null}],"shifts":{"done":7,"total":8},"letters":{"count":18},"manor":{"board":{"open":[{"for":"owner","text":"Buy today (V2): 6 Topstep","anchor":"buy-v2"},{"for":"owner","text":"Buy today (G1): 4 Tradeify","anchor":"buy-g1"}],"done":[]},"loot":[{"k":"codes","n":1},{"k":"plans","n":44},{"k":"lab","n":5},{"k":"rewards","n":0},{"k":"failed","n":0}],"couriers":[{"from":"code-scout","to":"ev-calc"},{"from":"plan-scout","to":"ev-calc"},{"from":"lab-liaison","to":"reporter"},{"from":"reporter","to":"discord"}],"trophies":{"payouts":39},"buy":{"generated_utc":"2026-11-30T08:44:54Z","v2":{"items":[{"qty":6,"firm":"Topstep","plan":"50K eval","pack":"single","price":102.0,"unconfirmed":true}]},"g1":{"items":[{"qty":4,"firm":"Tradeify","plan":"50K eval","pack":"single","price":122.0,"code":"NOV","ends":"2026-12-01T04:59:00Z","unconfirmed":true}]},"draft":false},"fleet":{"stacks":[{"id":"v2","evals":56,"fundeds":6,"flips":9,"payouts_month":13,"firms":{"Aqua":{"evals":0,"fundeds":0,"flips":2},"Blue Guardian":{"evals":20,"fundeds":1,"flips":1},"Earn2Trade":{"evals":0,"fundeds":0,"flips":0},"FTMO":{"evals":3,"fundeds":0,"flips":0},"FuturesElite":{"evals":18,"fundeds":2,"flips":0},"Lucid":{"evals":5,"fundeds":2,"flips":3},"The5ers":{"evals":0,"fundeds":0,"flips":0},"Topstep":{"evals":5,"fundeds":0,"flips":2},"Tradeify":{"evals":5,"fundeds":1,"flips":1}}},{"id":"g1","evals":35,"fundeds":2,"flips":16,"payouts_month":12,"asof":"2026-11-30T11:47:00Z","firms":{"Aqua":{"evals":0,"fundeds":0,"flips":3},"Blue Guardian":{"evals":23,"fundeds":0,"flips":0},"FuturesElite":{"evals":10,"fundeds":1,"flips":3},"Lucid":{"evals":0,"fundeds":0,"flips":5},"Topstep":{"evals":1,"fundeds":1,"flips":4},"Tradeify":{"evals":1,"fundeds":0,"flips":1}}}],"events":[{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"v2","ts":"2026-11-29T21:03:45Z","firm":"FTMO"},{"k":"wired","s":"v2","ts":"2026-11-29T21:03:45Z","firm":"FTMO"},{"k":"wired","s":"v2","ts":"2026-11-29T21:03:45Z","firm":"FTMO"},{"k":"wired","s":"g1","ts":"2026-11-29T21:23:45Z","firm":"Topstep"},{"k":"lost","s":"g1","ts":"2026-11-30T01:03:45Z","firm":"Blue Guardian"},{"k":"lost","s":"g1","ts":"2026-11-30T01:13:45Z","firm":"Tradeify"},{"k":"requested","s":"g1","ts":"2026-11-30T05:53:44Z","firm":"Lucid"},{"k":"lost","s":"g1","ts":"2026-11-30T08:23:45Z","firm":"Blue Guardian"},{"k":"lost","s":"g1","ts":"2026-11-30T08:23:45Z","firm":"Blue Guardian"}]}}}</script>
+<script type="application/json" id="office-data">{"generated_at_utc":"2026-11-30T12:03:45Z","day_local":"2026-11-30","workers":[{"id":"code-scout","name":"Code scout","number":"01","status":"warn","last_run_utc":"2026-11-30T06:17:08Z","short":"1 new code","summary":"2 findings: 2 accepted (1 new), 0 rejected, 1 good; registry not applied","streak_days":0,"shifts":["07:00","23:00"],"look":{"skin":"#f1c9a5","hair":"#d9772e","eye":"#4f9a5c","shirt":"#3c5a4a","pants":"#3b2a2a","accent":"#587a5c","ribbon":"#f0b948","f":1,"hairdo":"twin","fringe":"hhshhhhshh","skirt":1,"skirt_col":"#4a3327","extra":["cape"]}},{"id":"plan-scout","name":"Plan scout","number":"02","status":"ok","last_run_utc":"2026-11-30T08:40:32Z","short":"1 files","summary":"1 files, 4 plans, 0 lineups (0 complete): 4 PRICE_CHANGE; 0 unchanged, 0 incomplete, 0 unverified, 0 rejected, 0 repeat sightings; 4 to price, 98 awaiting rules","mood":"fresh","streak_days":3,"shifts":["08:08"],"look":{"skin":"#b97a4c","hair":"#3a2616","eye":"#6b4a2a","shirt":"#a06a2c","pants":"#33294a","hairdo":"messy","fringe":"hshhshhhsh","extra":["glasses"]}},{"id":"ev-calc","name":"EV calculator","number":"03","status":"ok","last_run_utc":"2026-11-30T08:41:29Z","short":"141 plans ranked","summary":"141 ranked at 20 firms, 24 not used, watch 240 (192 priced), priced 4, reused 359, pending 0, unpriceable 2","mood":"fresh","streak_days":5,"shifts":["09:32"],"look":{"skin":"#f0e6e4","hair":"#a79fd6","eye":"#4aa39a","shirt":"#34304a","pants":"#221c30","accent":"#4aa39a","f":1,"hairdo":"long","skirt":2,"extra":["band"],"bed":"coffin"}},{"id":"reporter","name":"Reporter","number":"04","status":"ok","last_run_utc":"2026-11-30T11:40:13Z","short":"9 posts sent","summary":"sent 9 of 9 queued message(s), 0 left; edits: 3 made","mood":"fresh","streak_days":5,"shifts":["10:04"],"look":{"skin":"#e0ac7d","hair":"#e8c84a","eye":"#3f7fb4","shirt":"#9a1f2a","pants":"#221c30","accent":"#f0b948","ribbon":"#1d1626","hairdo":"queue","fringe":"hhhhsshhhh","extra":["tophat"]}},{"id":"rewards","name":"Rewards tracker","number":"05","status":"ok","last_run_utc":"2026-11-30T08:56:52Z","short":"No new rewards","summary":"7 firm entries: 0 new programme(s), 0 new / 1 changed / 0 removed reward(s), 0 rejected","mood":"fresh","streak_days":5,"shifts":["09:46"],"look":{"skin":"#8d5a3b","hair":"#3a1f38","eye":"#f0b948","shirt":"#8a4470","pants":"#33243f","accent":"#f0b948","ribbon":"#f0b948","f":1,"hairdo":"bob","fringe":"hhhhhhsshh","skirt":1,"skirt_col":"#5c2d50","extra":["pin","bow"]}},{"id":"lab-liaison","name":"Lab liaison","number":"06","status":"ok","last_run_utc":"2026-11-30T09:05:30Z","short":"No new candidates","summary":"0 new, 0 updated, 0 unchanged, 0 rejected","mood":"fresh","streak_days":5,"shifts":["09:52"],"look":{"skin":"#f1c9a5","hair":"#c0492b","eye":"#4aa39a","shirt":"#4aa39a","pants":"#33294a","ribbon":"#4aa39a","f":1,"hairdo":"braid","fringe":"hhshhhhhhh","skirt":2,"extra":["coat","glasses"]}},{"id":"office-keeper","name":"Office keeper","number":"07","status":"ok","last_run_utc":"2026-11-30T09:26:54Z","short":"Office refreshed, 8 desks","summary":"office refreshed: 8 desks checked, 5 of 7 reports in","mood":"fresh","streak_days":3,"shifts":["10:20"],"look":{"skin":"#e0ac7d","hair":"#8a8fa3","eye":"#3a3040","shirt":"#6a6048","pants":"#3b3528","accent":"#5a566e","blanket":"#7a5a3a","hairdo":"messy","fringe":"shhshhshhs","extra":["cap","stubble"]}},{"id":"eval-buyer","name":"Eval buyer","number":"08","status":"ok","last_run_utc":"2026-11-30T08:44:55Z","short":"final","summary":"final: Buy today: V2 6 Topstep; G1 4 Tradeify","mood":"fresh","streak_days":2,"look":{"skin":"#e0ac7d","hair":"#5a3a22","eye":"#3a2a1a","shirt":"#3f5a3a","pants":"#2a2230","accent":"#f0b948","hairdo":"short","fringe":"hhshhhhhsh","extra":["glasses","collar"]}},{"id":"roadmap-keeper","name":"Roadmap keeper","look":{"skin":"#f6d7b8","hair":"#8a5a2b","eye":"#587a5c","shirt":"#7d7a4e","pants":"#221c30","ribbon":"#b3202a","f":1,"hairdo":"long","fringe":"hhhsshhhhh","skirt":2,"extra":["bow"]}},{"id":"dashboard-keeper","name":"Dashboard keeper","look":{"skin":"#8d5a3b","hair":"#d0d0d8","eye":"#4aa39a","shirt":"#4f7a68","pants":"#221c30","f":1,"hairdo":"bob","skirt":1,"extra":["glasses"]},"last_run_utc":"2026-11-30T11:57:17Z","status":"ok","short":"dashboard checked, all right"},{"id":"manager","name":"Manager","kind":"manager","look":{"skin":"#c98d5e","hair":"#2a1a1e","eye":"#b3202a","shirt":"#2a2038","pants":"#1d1626","accent":"#b3202a","hairdo":"slick","fringe":"ssshhhhsss","extra":["tie","collar"]}},{"id":"live-stack","name":"Live Stack (V2)","kind":"neighbour","look":{"skin":"#f1c9a5","hair":"#30343f","eye":"#4f6672","shirt":"#4f6672","pants":"#221c30","accent":"#7b7791","hairdo":"short","fringe":"hhhhhhssss","extra":["tophat","tie"]}},{"id":"abdo-stack","name":"Abdo Stack (G1)","kind":"neighbour","look":{"skin":"#b97a4c","hair":"#1e1410","eye":"#2a1c12","shirt":"#6a5a86","pants":"#221c30","accent":"#a0577c","hairdo":"short","fringe":"sshhhhhhhh","extra":["collar","beard"]}},{"id":"owner","name":"Owner","kind":"owner"}],"quests":[{"worker":"code-scout","shift":"07:00","due_utc":"2026-11-30T06:00:00Z","status":"done","done_at_utc":"2026-11-30T06:17:08Z"},{"worker":"plan-scout","shift":"08:08","due_utc":"2026-11-30T07:08:00Z","status":"done","done_at_utc":"2026-11-30T07:22:24Z"},{"worker":"ev-calc","shift":"09:32","due_utc":"2026-11-30T08:32:00Z","status":"done","done_at_utc":"2026-11-30T08:35:42Z"},{"worker":"rewards","shift":"09:46","due_utc":"2026-11-30T08:46:00Z","status":"done","done_at_utc":"2026-11-30T08:56:52Z"},{"worker":"lab-liaison","shift":"09:52","due_utc":"2026-11-30T08:52:00Z","status":"done","done_at_utc":"2026-11-30T08:52:24Z"},{"worker":"reporter","shift":"10:04","due_utc":"2026-11-30T09:04:00Z","status":"done","done_at_utc":"2026-11-30T11:39:45Z"},{"worker":"office-keeper","shift":"10:20","due_utc":"2026-11-30T09:20:00Z","status":"done","done_at_utc":"2026-11-30T09:26:54Z"},{"worker":"code-scout","shift":"23:00","due_utc":"2026-11-30T22:00:00Z","status":"waiting","done_at_utc":null}],"shifts":{"done":7,"total":8},"letters":{"count":18},"manor":{"board":{"open":[{"for":"owner","text":"Buy today (V2): 6 Topstep","anchor":"buy-v2"},{"for":"owner","text":"Buy today (G1): 4 Tradeify","anchor":"buy-g1"}],"done":[]},"loot":[{"k":"codes","n":1},{"k":"plans","n":44},{"k":"lab","n":5},{"k":"rewards","n":0},{"k":"failed","n":0}],"couriers":[{"from":"code-scout","to":"ev-calc"},{"from":"plan-scout","to":"ev-calc"},{"from":"lab-liaison","to":"reporter"},{"from":"reporter","to":"discord"}],"trophies":{"payouts":39},"buy":{"generated_utc":"2026-11-30T08:44:54Z","v2":{"items":[{"qty":6,"firm":"Topstep","plan":"50K eval","pack":"single","price":102.0,"unconfirmed":true}]},"g1":{"items":[{"qty":4,"firm":"Tradeify","plan":"50K eval","pack":"single","price":122.0,"code":"NOV","ends":"2026-12-01T04:59:00Z","unconfirmed":true}]},"draft":false},"fleet":{"stacks":[{"id":"v2","evals":56,"fundeds":6,"flips":9,"payouts_month":13,"firms":{"Aqua":{"evals":0,"fundeds":0,"flips":2},"Blue Guardian":{"evals":20,"fundeds":1,"flips":1},"Earn2Trade":{"evals":0,"fundeds":0,"flips":0},"FTMO":{"evals":3,"fundeds":0,"flips":0},"FuturesElite":{"evals":18,"fundeds":2,"flips":0},"Lucid":{"evals":5,"fundeds":2,"flips":3},"The5ers":{"evals":0,"fundeds":0,"flips":0},"Topstep":{"evals":5,"fundeds":0,"flips":2},"Tradeify":{"evals":5,"fundeds":1,"flips":1}}},{"id":"g1","evals":35,"fundeds":2,"flips":16,"payouts_month":12,"asof":"2026-11-30T11:57:00Z","firms":{"Aqua":{"evals":0,"fundeds":0,"flips":3},"Blue Guardian":{"evals":23,"fundeds":0,"flips":0},"FuturesElite":{"evals":10,"fundeds":1,"flips":3},"Lucid":{"evals":0,"fundeds":0,"flips":5},"Topstep":{"evals":1,"fundeds":1,"flips":4},"Tradeify":{"evals":1,"fundeds":0,"flips":1}}}],"events":[{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"Blue Guardian"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"g1","ts":"2026-11-29T20:53:45Z","firm":"FuturesElite"},{"k":"wired","s":"v2","ts":"2026-11-29T21:03:45Z","firm":"FTMO"},{"k":"wired","s":"v2","ts":"2026-11-29T21:03:45Z","firm":"FTMO"},{"k":"wired","s":"v2","ts":"2026-11-29T21:03:45Z","firm":"FTMO"},{"k":"wired","s":"g1","ts":"2026-11-29T21:23:45Z","firm":"Topstep"},{"k":"lost","s":"g1","ts":"2026-11-30T01:03:45Z","firm":"Blue Guardian"},{"k":"lost","s":"g1","ts":"2026-11-30T01:13:45Z","firm":"Tradeify"},{"k":"requested","s":"g1","ts":"2026-11-30T05:53:44Z","firm":"Lucid"},{"k":"lost","s":"g1","ts":"2026-11-30T08:23:45Z","firm":"Blue Guardian"},{"k":"lost","s":"g1","ts":"2026-11-30T08:23:45Z","firm":"Blue Guardian"}]}}}</script>
 <script>
 (function () { 'use strict';
 var RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -1051,6 +1052,19 @@ function paintBackdrop(c, L, now) {
     soft(c, q[0] * TS + 22, (q[1] + 2) * TS + 4, 18, 9, '255,186,100', 0.2 * glow);
   });
   L.lamps.forEach(function (l) { soft(c, l[0], l[1] - 17, 6, 6, '255,200,120', 0.3 * dk); });
+  calm(c, Wp, Hp, 0.62, 0.8);
+}
+/* scenery steps back (saturate s, then brightness b: the same maths as the CSS filters), done once per repaint of the
+   backdrop rather than by the browser on every frame */
+function calm(c, w, h, s, b) {
+  var im = c.getImageData(0, 0, w, h), d = im.data;
+  var a1 = 0.213 + 0.787 * s, a2 = 0.715 - 0.715 * s, a3 = 0.072 - 0.072 * s, b1 = 0.213 - 0.213 * s, b2 = 0.715 + 0.285 * s,
+    c3 = 0.072 + 0.928 * s;
+  for (var i = 0; i < d.length; i += 4) {
+    var r = d[i], g = d[i + 1], bl = d[i + 2];
+    d[i] = (a1 * r + a2 * g + a3 * bl) * b; d[i + 1] = (b1 * r + b2 * g + a3 * bl) * b; d[i + 2] = (b1 * r + a2 * g + c3 * bl) * b;
+  }
+  c.putImageData(im, 0, 0);
 }
 
 /* ================= things you can click: each is a real button laid on the tile grid =================
@@ -1099,26 +1113,65 @@ Thing.prototype.place = function () {
   if (this.lb && this.o.labelPhone) this.lb.textContent = LK === 'phone' ? this.o.labelPhone : this.o.label;
   b.style.left = r[0] * TS * S + 'px'; b.style.top = r[1] * TS * S + 'px';
   b.style.width = r[2] * TS * S + 'px'; b.style.height = r[3] * TS * S + 'px';
-  this.cv.width = r[2] * TS + p[0] + p[2]; this.cv.height = r[3] * TS + p[1] + p[3];
-  this.cv.style.left = -p[0] * S + 'px'; this.cv.style.top = -p[1] * S + 'px';
+  /* one native pixel of margin all round: the outline is drawn into the canvas itself */
+  this.cv.width = r[2] * TS + p[0] + p[2] + 2; this.cv.height = r[3] * TS + p[1] + p[3] + 2;
+  this.cv.style.left = -(p[0] + 1) * S + 'px'; this.cv.style.top = -(p[1] + 1) * S + 'px';
   this.cv.style.width = this.cv.width * S + 'px'; this.cv.style.height = this.cv.height * S + 'px';
   var sh = this.sh; sh.width = this.cv.width; sh.height = this.cv.height + 2; sh.style.left = this.cv.style.left; sh.style.top = this.cv.style.top; sh.style.width = this.cv.style.width; sh.style.height = sh.height * S + 'px';
+  this.off = offCanvas(this.off, this.cv.width, this.cv.height); this.offSh = offCanvas(this.offSh, sh.width, sh.height);
+  this.sig = null; this.mkK = undefined;
   if (this.mk) { var m = this.o.markAt(r); this.mk.style.left = m[0] * S + 'px'; this.mk.style.top = m[1] * S + 'px'; this.mk.style.width = 9 * S + 'px'; this.mk.style.height = 9 * S + 'px'; }
   if (this.ov) { var q = this.o.ovAt(r); this.ov.style.left = q[0] * S + 'px'; this.ov.style.top = q[1] * S + 'px'; this.ov.style.width = q[2] * S + 'px'; this.ov.style.height = q[3] * S + 'px'; }
   var qa = this.o.badgeAt ? this.o.badgeAt(r) : [r[2] * TS - 4, -4];
   this.qslot.style.left = qa[0] * S + 'px'; this.qslot.style.top = qa[1] * S + 'px';
 };
 Thing.prototype.paint = function (tick) {
-  var p = this.o.pad || [0, 0, 0, 0], g = this.cv.getContext('2d');
-  g.clearRect(0, 0, this.cv.width, this.cv.height);
-  SHC = this.sh.getContext('2d'); SHC.clearRect(0, 0, this.sh.width, this.sh.height); SHC.save(); SHC.translate(p[0], p[1]);
-  g.save(); g.translate(p[0], p[1]); this.o.draw(g, tick, this); g.restore();
+  if (!this.off) return;
+  var p = this.o.pad || [0, 0, 0, 0], off = this.off, og = off.getContext('2d', RF), so = this.offSh;
+  og.clearRect(0, 0, off.width, off.height);
+  SHC = so.getContext('2d', RF); SHC.clearRect(0, 0, so.width, so.height); SHC.save(); SHC.translate(p[0] + 1, p[1] + 1);
+  og.save(); og.translate(p[0] + 1, p[1] + 1); this.o.draw(og, tick, this); og.restore();
   SHC.restore();
+  /* the visible canvas is touched only when the drawing really changed: an untouched canvas costs the browser nothing */
+  var sig = pixSig(off) + ':' + pixSig(so);
+  if (sig !== this.sig) {
+    this.sig = sig;
+    outline(off, OL);
+    var g = this.cv.getContext('2d'); g.clearRect(0, 0, this.cv.width, this.cv.height); g.drawImage(off, 0, 0);
+    var sg = this.sh.getContext('2d'); sg.clearRect(0, 0, this.sh.width, this.sh.height); sg.drawImage(so, 0, 0);
+  }
   if (this.mk) {
-    var k = this.o.mark(), mg = this.mk.getContext('2d'); mg.clearRect(0, 0, 9, 9);
-    if (k) drawIcon(mg, IC[k] ? k : 'ok', 1, k === 'zz' || k === 'late' || k === 'ok' || k === 'failed' ? (k === 'zz' ? 1 : 2) : 1, true);
+    var k = this.o.mark();
+    if (k !== this.mkK) {
+      this.mkK = k;
+      var mg = this.mk.getContext('2d'); mg.clearRect(0, 0, 9, 9);
+      if (k) drawIcon(mg, IC[k] ? k : 'ok', 1, k === 'zz' || k === 'late' || k === 'ok' || k === 'failed' ? (k === 'zz' ? 1 : 2) : 1, true);
+    }
   }
 };
+/* off-screen canvases are read back often, so they live in memory (willReadFrequently), never on the graphics card */
+var RF = { willReadFrequently: true }, OL = 'rgba(143,227,208,0.6)', OLT = document.createElement('canvas');
+function offCanvas(c, w, h) { c = c || document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', RF); return c; }
+/* a cheap fingerprint of a canvas's pixels */
+function pixSig(c) {
+  if (!c.width || !c.height) return '0';
+  var d = new Uint32Array(c.getContext('2d', RF).getImageData(0, 0, c.width, c.height).data.buffer), h = 2166136261, n = 0;
+  for (var i = 0; i < d.length; i++) { var v = d[i]; if (v) { h = Math.imul(h ^ v ^ i, 16777619); n++; } }
+  return (h >>> 0).toString(36) + n;
+}
+/* the teal outline the page used to draw with four chained CSS drop-shadows, drawn once into the pixels instead:
+   each step shadows everything drawn so far, one native pixel over, at 60% of the teal */
+function outline(c, col) {
+  var w = c.width, h = c.height, g = c.getContext('2d', RF);
+  OLT.width = w; OLT.height = h;
+  var t = OLT.getContext('2d');
+  [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+    t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, w, h); t.drawImage(c, d[0], d[1]);
+    t.globalCompositeOperation = 'source-in'; t.fillStyle = col; t.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-over'; g.drawImage(OLT, 0, 0);
+  });
+  g.globalCompositeOperation = 'source-over'; t.globalCompositeOperation = 'source-over';
+}
 function tileRect(id) { return function () { return L.things[id]; }; }
 
 /* ---------- the manor door: his door, where letters for him are pinned ---------- */
@@ -1686,7 +1739,7 @@ function layout(force) {
   [bgCv, lifeCv].forEach(function (c) { c.width = Wp; c.height = Hp; c.style.width = Wp * S + 'px'; c.style.height = Hp * S + 'px'; });
   THINGS.forEach(function (t) { t.place(); });
   bgKey = ''; CR.cur = null; CAT.x = null; WK = {};
-  paintBackdropIfNeeded(); paintAll(); placePanel();
+  paintBackdropIfNeeded(); paintAll(true); placePanel();
 }
 function paintBackdropIfNeeded() {
   var now = new Date(), k = LK + now.getHours() + ':' + Math.floor(now.getMinutes() / 10) + ':' + CREW_IDS.map(function (id) { return W[id] && awake(W[id], now) ? 1 : 0; }).join('');
@@ -1717,7 +1770,7 @@ function refresh() {
   paintBackdropIfNeeded();
   paintAll();
 }
-function paintAll() { THINGS.forEach(function (t) { t.paint(tick); }); paintLife(); }
+function paintAll(force) { THINGS.forEach(function (t) { t.paint(tick); }); crewUpdate(0); paintLifeIfChanged(force); }
 
 /* ================= the living layer: smoke, fresh graves, the bell, the cat, one courier ================= */
 var CATS = [['.a.a......', '.aaa......', '.aaaaaaaa.', '.aaaaaaaaa', '..aaaaaaaa'],
@@ -1730,20 +1783,19 @@ function drawCat(g, x, y, f, dir) {
   pmap(g, rows, { a: '#0c0a10' }, x, y);
   px(g, '#f0d060', dir > 0 ? x + 7 : x + 2, y + 2, 1, 1);
 }
-function catStep(g) {
-  var gv = L.grave, x0 = gv.x * TS + 3, x1 = (gv.x + gv.w) * TS - 13, y = gv.y * TS + 2 - 5;
-  if (CAT.x == null) CAT.x = x1 - 6;
-  var f = 0;
-  if (!RM.matches) {
-    if (CAT.rest > 0) CAT.rest--;
-    else if (tick % 2 === 0) {
-      CAT.x += CAT.dir; f = 1 + ((CAT.x >> 1) % 2);
-      if (CAT.x <= x0 || CAT.x >= x1) { CAT.dir = -CAT.dir; CAT.rest = 60; }
-      else if (rnd(CAT.x, tick) < 0.01) CAT.rest = 40;
-    } else f = 1 + ((CAT.x >> 1) % 2);
-    if (CAT.rest > 0) f = 0;
-  }
-  drawCat(g, CAT.x, y, f, CAT.dir);
+function catUpdate(sf) {
+  var gv = L.grave, x0 = gv.x * TS + 3, x1 = (gv.x + gv.w) * TS - 13;
+  if (CAT.x == null) { CAT.x = x1 - 6; CAT.f = 0; }
+  if (RM.matches) { CAT.f = 0; return; }
+  if (CAT.rest > 0) { CAT.rest -= sf; CAT.f = 0; return; }
+  CAT.x += CAT.dir * 0.5 * sf;
+  if (CAT.x <= x0 || CAT.x >= x1) { CAT.x = Math.max(x0, Math.min(x1, CAT.x)); CAT.dir = -CAT.dir; CAT.rest = 60; }
+  else if (Math.random() < 0.005 * sf) CAT.rest = 40;
+  CAT.f = CAT.rest > 0 ? 0 : 1 + ((Math.round(CAT.x) >> 1) % 2);
+}
+function catDraw(g) {
+  var gv = L.grave, y = gv.y * TS + 2 - 5;
+  if (CAT.x != null) drawCat(g, Math.round(CAT.x), y, CAT.f || 0, CAT.dir);
 }
 function freshGraves(g) {
   var lost = lostToday(), gv = L.grave, x0 = gv.x * TS + 6, base = gv.y * TS + 31;
@@ -1826,7 +1878,7 @@ function atWork(w) {
   var t = Date.parse(w.last_run_utc || ''), a = Date.now() - t;
   return !isNaN(t) && a >= 0 && a < WALK_MS;
 }
-function crewState(id) {
+function crewState(id, sf) {
   var w = W[id], want = atWork(w) ? 'spot' : 'home', s = WK[id];
   if (!s) {
     var p = want === 'spot' ? spotPt(id) : homePt(id);
@@ -1841,25 +1893,27 @@ function crewState(id) {
     var tg = s.path[s.i], jump = s.fwd ? tg.j : s.path[s.i - 1].j;
     if (jump) { s.x = tg.x; s.y = tg.y; s.i++; }
     else {
-      var dx = tg.x - s.x, dy = tg.y - s.y, v = 2;
+      var dx = tg.x - s.x, dy = tg.y - s.y, v = 2 * (sf || 0);
       if (Math.abs(dx) + Math.abs(dy) <= v) { s.x = tg.x; s.y = tg.y; s.i++; }
       else if (Math.abs(dx) >= Math.abs(dy)) s.x += dx > 0 ? v : -v; else s.y += dy > 0 ? v : -v;
-      s.f++; if (dx) s.dir = dx > 0 ? 1 : -1;
+      s.f += sf || 0; if (dx) s.dir = dx > 0 ? 1 : -1;
     }
     if (s.i >= s.path.length) { s.path = null; s.where = s.dest; }
   }
   return s;
 }
-function crew(g) {
+function crewUpdate(sf) {
   /* now and then one worker who is home and awake steps out to their work spot for a minute */
   if (!RM.matches && Date.now() > AMB.next) {
     AMB.next = Date.now() + 55000;
     var home = CREW_ROW.filter(function (id) { var w = W[id]; return w && WORK[id] && !atWork(w) && awake(w, simNow()) && health(w) !== 'failed' && (!WK[id] || WK[id].where === 'home'); });
     if (home.length) { AMB.id = home[Math.floor(Date.now() / 55000) % home.length]; AMB.until = Date.now() + 70000; }
   }
+  CREW_ROW.forEach(function (id) { if (W[id] && SPR[id] && WORK[id] && findThing(id)) crewState(id, sf); });
+}
+function crewDraw(g) {
   CREW_ROW.forEach(function (id) {
-    var w = W[id], sp = SPR[id]; if (!w || !sp || !WORK[id] || !findThing(id)) return;
-    var s = crewState(id);
+    var w = W[id], sp = SPR[id], s = WK[id]; if (!w || !sp || !s) return;
     if (s.where === 'home') return;
     if (s.x < -4) return;
     var img = s.where === 'walk' ? sp.walk[(s.f >> 2) % 2] : face(sp, id, tick);
@@ -1871,7 +1925,7 @@ function crew(g) {
 
 /* couriers: a worker carries today's finds down the lane to the loot cart */
 var CR = { cur: null, i: 0, next: 0 };
-function courier(g) {
+function courierUpdate(sf) {
   if (RM.matches || !panel.hidden) return;
   var hs = (M().couriers || []).filter(function (h) { return h && findThing(h.from) && findThing(h.from).el.classList.contains('cottage'); });
   if (!CR.cur) {
@@ -1883,33 +1937,62 @@ function courier(g) {
     CR.cur = { x: a.r[0] * TS + 10, to: to, f: 0, lane: lane };
   }
   var c = CR.cur, dir = c.to >= c.x ? 1 : -1;
-  c.x += dir * 1; c.f++;
-  var sp = SPR.courier, y = c.lane - 22, fade = Math.min(1, Math.abs(c.to - c.x) / 10);
-  g.save(); g.globalAlpha = Math.min(1, c.f / 8, fade);
-  ell(g, 'rgba(6,4,12,0.55)', c.x + 10, c.lane + 1, 7, 2);
-  g.drawImage(sp.walk[(c.f >> 2) % 2], c.x, y);
-  ell(g, OUT, c.x + (dir > 0 ? 17 : 3), y + 14, 4, 4); ell(g, '#b8a07a', c.x + (dir > 0 ? 17 : 3), y + 14, 3, 3); px(g, '#6b4a2a', c.x + (dir > 0 ? 16 : 2), y + 10, 3, 1);
-  g.restore();
+  c.x += dir * sf; c.f += sf; c.dir = dir;
   if ((dir > 0 && c.x >= c.to) || (dir < 0 && c.x <= c.to)) { CR.cur = null; CR.next = tick + 160; }
+}
+function courierDraw(g) {
+  var c = CR.cur; if (!c || RM.matches || !panel.hidden) return;
+  var dir = c.dir || 1, x = Math.round(c.x), sp = SPR.courier, y = c.lane - 22, fade = Math.min(1, Math.abs(c.to - c.x) / 10);
+  g.save(); g.globalAlpha = Math.round(Math.min(1, c.f / 8, fade) * 8) / 8;
+  ell(g, 'rgba(6,4,12,0.55)', x + 10, c.lane + 1, 7, 2);
+  g.drawImage(sp.walk[(c.f >> 2) % 2], x, y);
+  ell(g, OUT, x + (dir > 0 ? 17 : 3), y + 14, 4, 4); ell(g, '#b8a07a', x + (dir > 0 ? 17 : 3), y + 14, 3, 3); px(g, '#6b4a2a', x + (dir > 0 ? 16 : 2), y + 10, 3, 1);
+  g.restore();
 }
 function paintLife() {
   var g = lifeCv.getContext('2d'); g.clearRect(0, 0, lifeCv.width, lifeCv.height);
-  smoke(g); freshGraves(g); bell(g); catStep(g); crew(g); courier(g);
+  smoke(g); freshGraves(g); bell(g); catDraw(g); crewDraw(g); courierDraw(g);
 }
+/* what the living layer would show, in a few characters: when it has not changed, nothing is redrawn */
+function lifeSig() {
+  var s = Math.round(CAT.x) + '.' + (CAT.f || 0), ticking = lostToday().length || todaysEvents().some(function (e) { return e.k === 'payout'; });
+  if (!ticking) CREW_ROW.forEach(function (id) { if (!ticking && W[id] && awake(W[id], simNow())) ticking = true; });
+  if (ticking && !RM.matches) s += '|' + tick;                 /* smoke, candles, the bell and the notes move with the beat */
+  CREW_ROW.forEach(function (id) { var w = WK[id]; if (w && w.where !== 'home') s += '|' + w.where + Math.round(w.x) + ',' + Math.round(w.y) + ((w.f >> 2) % 2) + (w.dir || 0); });
+  var c = CR.cur; if (c && panel.hidden) s += '|c' + Math.round(c.x) + ((c.f >> 2) % 2) + Math.round(Math.min(1, c.f / 8, Math.abs(c.to - c.x) / 10) * 8);
+  return s;
+}
+var lifeKey = '';
+function paintLifeIfChanged(force) { var k = lifeSig(); if (force || k !== lifeKey) { lifeKey = k; paintLife(); } }
 
 /* ================= motion: 150 ms beats, or a still page for reduced motion ================= */
-var tick = 0, timer = null, lastMin = -1;
+/* Two clocks: a slow beat (150 ms) for blinking, smoke and candles, and the display's own frames for things that walk.
+   Both stop while the tab is hidden or the grounds are scrolled out of view (also inside the dashboard's frame). */
+var tick = 0, timer = null, lastMin = -1, raf = 0, lastT = 0, onScreen = true;
 function step() {
   tick++;
   var m = Math.floor(Date.now() / 60000);
   if (m !== lastMin) { lastMin = m; refresh(); } else paintAll();
 }
+function frame(t) {
+  raf = 0;
+  var dt = lastT ? Math.min(100, t - lastT) : 16, sf = dt / 150; lastT = t;
+  catUpdate(sf); crewUpdate(sf); courierUpdate(sf);
+  paintLifeIfChanged();
+  if (timer && !RM.matches) raf = requestAnimationFrame(frame);
+}
 function startMotion() {
   if (timer) clearInterval(timer);
-  timer = null;
-  if (document.hidden) return;
+  if (raf) cancelAnimationFrame(raf);
+  timer = null; raf = 0; lastT = 0;
+  if (document.hidden || !onScreen) return;
   timer = RM.matches ? setInterval(refresh, 20000) : setInterval(step, 150);
+  if (!RM.matches) raf = requestAnimationFrame(frame);
 }
+if (window.IntersectionObserver) new IntersectionObserver(function (es) {
+  var vis = es.some(function (e) { return e.isIntersecting; });
+  if (vis !== onScreen) { onScreen = vis; startMotion(); }
+}).observe(stage);
 var hintT = 0;
 function hint() {
   var b = document.body;
